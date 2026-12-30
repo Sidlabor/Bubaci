@@ -56,3 +56,8 @@ Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20
 Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš verzi mezipaměti v souboru sw.js. Postavy ve složce assets/postavy používají fáze A, B a C. Želvák má vlastní obrázek se třemi poli.
 
 
+
+## Kontrola hry
+
+V kořeni projektu spusť `node tools/test-school.cjs`. Test bez knihoven a síťových požadavků simuluje výpravy, režimy školy, opakování a postup všemi 300 slovíčky na obou obtížnostech. Zkouší také nápovědy a obnovení hlavolamů.
+

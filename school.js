@@ -1,6 +1,6 @@
 'use strict'
 const courses=[
- ['Angličtina','🇬🇧','300 obrázků, poslech a rozhovory',''],
+ ['Angličtina','<span class="abcMark"><i>A</i><i>B</i><i>C</i></span>','300 obrázků, poslech a rozhovory',''],
  ['Matematika','🧮','Od počítání po nákupy','share feed gap compare more hop measure pay change build steps math groups clock minutes shapes'],
  ['Čeština','🪶','Od písmen k pohádkám','cases initial rhyme clap syllable spell last missingLetter readPic opposite sentence story'],
  ['Logika','🧩','Hlavolamy a paměť','odd trail line pairs sudoku shadow switches rhythm weight mirror pipes maze detective missing towers code hunt order sort mix turn']
@@ -119,7 +119,7 @@ function renderEnglish(q){
  if(q.show)return `<div class="enCard">${soundBtn('readTask(true)',`<span class="enPic">${glyph(w)}</span><b>${w.cs}</b><strong>${w.en}</strong>${icon('sound')}`,w.cs,'enFlip',w.id)}</div>
  <div class="steps">${q.deck.map((v,i)=>i===q.pos?'●':'○').join(' ')}</div>
  ${q.mode===2?soundBtn("say('Najdi','Find',true)",'🔎 Find = najdi','najdi','enCue','Find'):''}
- ${btn('learn()',q.pos===q.deck.length-1?'Zkusím to!':'Další slovíčko ›','', 'primary')}`
+ ${btn('learn()',q.pos===q.deck.length-1?'Zkusím to!':'Další slovíčko ›',q.pos===q.deck.length-1?'Zkusím to!':'Další slovíčko', 'primary')}`
  const replay=btn('repeatLesson()','Ukázat znovu','Zopakovat kartičky','subtle')
  if(q.pairs){
   const size=q.deck.length
@@ -304,7 +304,7 @@ function makeExtra(q,h){
   const a=rand(1,h?99:8),b=rand(0,3)?rand(1,h?99:8):a
   q.msg='Porovnej čísla.'
   q.say=label(a)+' a '+label(b)+'. Tlama se vždycky otvírá k většímu číslu. Když jsou stejná, vyber rovná se.'
-  q.cue=focusLine(pic(a)+'  🐊  '+pic(b))+(easy?row([trainingDots(a),'·',trainingDots(b)]):'')
+  q.cue=focusLine(pic(a)+'  🐊  '+pic(b))+(easy?row([pic(trainingDots(a),label(a)),'·',pic(trainingDots(b),label(b))]):'')
   q.list=['<','=','>'];q.answer=a===b?'=':a>b?'>':'<'
   q.labels=['menší než','rovná se','větší než'];q.hint=a===b?'Obě čísla jsou stejná.':'Otevři tlamu '+(a>b?'doleva.':'doprava.');break}
  case 'measure':{
@@ -335,7 +335,7 @@ function makeExtra(q,h){
  case 'groups':{
   const a=rand(2,h?5:3),b=rand(2,h?5:3)
   q.msg='Kolik je všech jahod?'
-  q.cue=row(times(a,()=>trainingDots(b,'🍓')))+(h?focusLine(pic(a)+' × '+pic(b)+' = ?'):focusLine(times(a,()=>pic(b)).join(' + ')+' = ?'))
+  q.cue=row(times(a,()=>pic(trainingDots(b,'🍓'),label(b))))+(h?focusLine(pic(a)+' × '+pic(b)+' = ?'):focusLine(times(a,()=>pic(b)).join(' + ')+' = ?'))
   q.say='Každá miska má stejně jahod. Kolik jich je dohromady?'
   numeric(q,a*b,1);break}
  case 'minutes':{
@@ -343,7 +343,7 @@ function makeExtra(q,h){
   q.msg='Kolik je hodin?';q.say='Krátká ručička ukazuje hodiny. Dlouhá ukazuje minuty.'
   q.cue=`<div class="clock">${times(12,j=>`<span style="--x:${50+41*Math.sin((j+1)*Math.PI/6)}%;--y:${50-41*Math.cos((j+1)*Math.PI/6)}%">${pic(j+1)}</span>`).join('')}<i style="transform:rotate(${minutes*6}deg)"></i><i style="transform:rotate(${hour*30+minutes/2}deg)"></i></div>`
   options(q,show(hour,minutes),[show(hour%12+1,minutes),show((hour+10)%12+1,minutes),...(h?[15,30,45].map(m=>show(hour,m)):[])])
-  q.labels=q.list.map(x=>x.replace(':',' hodin a ')+' minut');q.hint='Dlouhá ručička ukazuje '+minutes+' minut. Krátká už přešla číslo '+hour+'.';break}
+  q.labels=q.list.map(x=>{const [hour,m]=x.split(':');return hour+(hour==1?' hodina':hour<=4?' hodiny':' hodin')+' a '+m+' minut'});q.hint='Dlouhá ručička ukazuje '+minutes+' minut. Krátká už přešla číslo '+hour+'.';break}
  case 'shapes':{
   const n=rand(3,h?8:5),off=h?Math.random():0
   const xy=times(n,i=>{let a=off+2*Math.PI*i/n;return [50+43*Math.sin(a),50-43*Math.cos(a)]})
@@ -475,7 +475,7 @@ const stories=[
 function makeCzech(q,h){
  const k=q.k
  const pool=czechWords.filter(w=>(h||w.text.length<=5)&&(k!=='syllable'||w.s.length>1&&new Set(w.s).size>1))
- const {g,text,s}=nextExample("picture"+k+h,pool),word=text.toLowerCase(),abc='AÁBCČDĎEÉĚFGHIÍJKLMNŇOPQRŘSŠTŤUÚŮVWXYÝZŽ'
+ const {g,text,s}=['cases','rhyme','opposite','story','sentence'].includes(k)?pool[0]:nextExample('picture'+k+h,pool),word=text.toLowerCase(),abc='AÁBCČDĎEÉĚFGHIÍJKLMNŇOPQRŘSŠTŤUÚŮVWXYÝZŽ'
  q.cue=bigCue(g,word)
  switch(k){
  case 'cases':{

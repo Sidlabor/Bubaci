@@ -131,3 +131,12 @@ button.schoolEntry{height:var(--size);padding:0 .78em;border-color:#a1ffe3;backg
 .bookTools input{user-select:text;-webkit-user-select:text}
 @media (max-width:380px){.wordBook{grid-template-columns:repeat(2,minmax(0,1fr))}.studyHead .primary{max-width:100%}.schGrid .miniGame{font-size:15px}.schGrid.major .miniGame small{font-size:12px}.lessonIcon{font-size:31px}.enBoard .pickEN{font-size:36px}}
 
+/* Large tap targets for single letters, digits and symbols. */
+.quiz button.choiceChip{min-width:56px;min-height:56px}
+.quiz .studyTool{min-width:54px;min-height:48px}
+.abcMark{font-size:.58em;display:inline-flex;align-items:center;padding:.3em 0}
+.abcMark i{height:1.55em;width:1.3em;background:#d83c74;color:white;border:2px solid #fff9e6;box-shadow:0 .09em #64204b;border-radius:.28em;transform:rotate(-9deg);display:grid;place-items:center;font-style:normal}
+.abcMark i+i{background:#197ea6;transform:translateY(-.22em);z-index:1}
+.abcMark i:last-child{background:#387d51;transform:rotate(9deg);z-index:0}
+@media(max-width:365px){.quiz button.choiceChip{min-width:50px;min-height:52px}.abcMark{font-size:.5em}}
+
