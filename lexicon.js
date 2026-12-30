@@ -335,7 +335,7 @@ function availableWords(cat){
 let bookCat=-1,bookFilter=0
 function openBook(){
  hush()
- popup('Obrázkový slovníček',`<div class="bookTools">
+ popup('Obrázkový slovníček',`<div class="studyHead">${hubLink()}${btn('subject(0)','🇬🇧 Lekce','Lekce angličtiny')}</div><div class="bookTools">
  <input type="search" id="bookSearch" placeholder="Hledej česky nebo anglicky" aria-label="Hledat slovíčko" oninput="refreshBook()">
  <select aria-label="Téma" onchange="bookCat=Number(this.value);refreshBook()"><option value="-1">Všech 15 témat</option>${topics.map(([title,ico],i)=>`<option value="${i}" ${bookCat===i?'selected':''}>${ico} ${title}</option>`).join('')}</select></div>
  <div id="bookTabs" class="choices bookTabs"></div><p id="bookInfo" class="hint"></p>
@@ -356,6 +356,6 @@ function refreshBook(){
 }
 function speakWord(i){
  const w=lexicon[i]
- if(w)say(w.cs,w.id,true)
+ if(w){wordProgress(w).seen=true;save();say(w.cs+'. Anglicky se řekne',w.id,true)}
 }
 

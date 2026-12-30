@@ -4,6 +4,17 @@
 
 Dobrodružství pro děti od 5 do 8 let. Sedmnáct výprav ve čtyřech světech. V každé výpravě čeká kouzelný souboj. V aréně se dá bojovat i samostatně. Získané karty a předměty vybereš ve sbírce.
 
+## Bubáčí škola
+
+Na mapě otevři 📚. Vyber předmět a jednu hru, nebo si nech namíchat tři různé úkoly. Škola přidává body do společného zůstatku na legendární kamarády. Učit se můžeš i bez souboje. Každá ze 17 výprav má navíc jednu novou úlohu, která se při dalších návštěvách obměňuje.
+
+- Angličtina obsahuje 300 slov v 15 tématech. Každá lekce nejdřív představí 3 nebo 4 kartičky. Procvičuj poslech, hledání na poličce a pexeso, nebo hry střídej. Za každá čtyři správně určená slova se v tématu odemknou další čtyři. Po dvou bezchybných odpovědích za sebou získá slovíčko hvězdičku. Chybná odpověď ho vrátí do opakování. Slovníček zpřístupňuje všechna slova k poslechu kdykoli. Navíc je tu 20 jednoduchých vět a 15 rozhovorů.
+- Matematika má 16 her. Vyzkoušej měření, rozdělování svačiny, nákupy, desítky a jednotky nebo počítání po skupinkách.
+- Čeština má 12 her včetně rýmů, slabik, skládání vět a 12 příběhů s otázkami.
+- Logika má 21 her včetně stezky krystalů, vodovodu, věží a obrázkového sudoku. U prostorových hlavolamů ťukni na žárovku pro další krok.
+
+Obtížnost úkolů je společná pro školu i výpravy. Výsledky i slovíčka zůstávají na zařízení.
+
 ## Jak bojovat
 
 Před soubojem vyber obtížnost a stiskni Do boje. Na lehkou obtížnost ti vždy zůstane poslední srdíčko. Obtížnost úkolů nastavíš zvlášť pod ozubeným kolečkem na mapě.
@@ -38,9 +49,10 @@ Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20
 1. Spusť `node elevenlabs.cjs`. Ukáže počet plánovaných nahrávek a znaků bez volání API.
 2. Vyber v ElevenLabs dva hlasy a místo `ID_CZ` a `ID_EN` použij jejich skutečná ID. Oba další příkazy čerpají kredity. Na zkoušku vytvoř jen šest klipů příkazem `node elevenlabs.cjs --demo ID_CZ ID_EN`.
 3. Přenes soubor `Bubaci-hlasy.json` do zařízení s hrou. V Nastavení zvol Načíst hlasy ElevenLabs a vyzkoušej oba reproduktory i slova HORSE a DOG.
-4. Pro další slovíčka, čísla a pokyny použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku.
+4. Pro původní sadu slov, čísel a pokynů použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku. Skript zatím pokrývá původní sadu. Nový obsah školy dočasně čte zařízení.
 
 ## Spuštění a aktualizace
 
 Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš verzi mezipaměti v souboru sw.js. Postavy ve složce assets/postavy používají fáze A, B a C. Želvák má vlastní obrázek se třemi poli.
+
 

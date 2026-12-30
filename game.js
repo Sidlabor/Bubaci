@@ -44,7 +44,7 @@ function map(){
  }
  game.innerHTML=`<section class="map ${n===5?'five':''}">
  <header>${btn('customize()',`<span class="avatar">${player(true)}</span><span class="hide">${petName()}</span>${icon('edit')}`,'Upravit postavu','profile')}
- ${btn('openBook()','<span>📚</span><span>Slovníček</span>','Obrázkový slovníček · 300 slov','schoolEntry')}
+ ${btn('school()','<span>📚</span><span>Škola</span>','Bubáčí škola a slovníček','schoolEntry')}
  ${btn('legendShop()',icon('star')+points+'<span class="hide"> · Legendy</span>','Legendární příšery za body','pill points')}
  ${circle('toggle()',data.sound?'sound':'mute',data.sound?'Vypnout zvuk':'Zapnout zvuk')}
  ${circle('settings()','gear','Nastavení')}</header>
@@ -73,6 +73,9 @@ const dict=Object.fromEntries(words.map(([e,w])=>[e,w.toLocaleLowerCase('cs')]))
 Object.assign(dict,{'🎃':'dýně','👻':'duch','🍄':'houba','💎':'diamant','🦇':'netopýr','🍐':'hruška','🍓':'jahoda','🍇':'hrozny','🥕':'mrkev','🌽':'kukuřice','🥦':'brokolice','🥒':'okurka','🥔':'brambora','🍒':'třešně','🥜':'oříšek','🐚':'mušle','🪶':'pírko','🦋':'motýl','🗝️':'klíč','⚡':'blesk','🔥':'oheň','💧':'kapka','🍃':'lístek','🔵':'modré kolečko','🔴':'červené kolečko','🟢':'zelené kolečko','🟡':'žluté kolečko','🟦':'modrý čtverec','🔺':'trojúhelník','🟨':'žlutý čtverec','🟩':'zelený čtverec','⬆️':'nahoru','➡️':'doprava','⬅️':'doleva','⬇️':'dolů','🪙':'mince','🪨':'kámen','🎁':'dárek','🏆':'pohár','🐾':'stopa','🧪':'lektvar','🧊':'led','🔔':'zvonek','🛡️':'štít','🪄':'hůlka','🫧':'bubliny','🧡':'srdíčko','🧺':'košík','🧀':'sýr','🐣':'kuřátko','🥚':'vajíčko','🌱':'klíček','🌻':'slunečnice','🐛':'housenka','🌸':'květina','🐓':'kohout','🕷️':'pavouk','🧁':'dortík'})
 const nums='nula jedna dva tři čtyři pět šest sedm osm devět deset jedenáct dvanáct třináct čtrnáct patnáct šestnáct sedmnáct osmnáct devatenáct dvacet'.split(' ')
 const letters={B:'bé',C:'cé',Č:'čé',D:'dé',F:'ef',G:'gé',H:'há',J:'jé',K:'ká',L:'el',M:'em',N:'en',P:'pé',R:'er',Ř:'eř',S:'es',Š:'eš',T:'té',V:'vé',Z:'zet',Ž:'žet',Y:'ypsilon'}
+for(const w of lexicon)if(![1,2].includes(w.cat))dict[w.glyph]??=w.cs
+for(const w of czechWords)dict[w.g]??=w.text.toLowerCase()
+Object.assign(letters,{'Ď':'ďé','Ť':'ťé','Ň':'eň','Á':'dlouhé á','É':'dlouhé é','Ě':'é s háčkem','Í':'dlouhé měkké í','Ó':'dlouhé ó','Ú':'ú s čárkou','Ů':'ů s kroužkem','Ý':'dlouhé ypsilon','X':'iks','W':'dvojité vé'})
 const label=x=>dict[x]||nums[x]||letters[x]||String(x).toLowerCase()
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 const readAttr=(t,en='')=>`data-say="${esc(t)}" data-en="${esc(en)}"`
@@ -112,9 +115,24 @@ if(data.hasVoicePack&&window.indexedDB){
   if(rev===packRev){voicePack=checkPack(p);updatePackUI()}
  }).catch(()=>{if(rev===packRev)toast('Nahrávky se nepodařilo načíst. Používám hlas zařízení.')})
 }
+function voicePreview(){
+ const row=(action,photo,word)=>btn(action,`<span aria-hidden="true">${photo}</span><b>${word}</b>${icon('sound')}`)
+ return `<div class="voiceDemo"><h3>Poslech hlasů</h3><div>
+ ${row("testVoice('cs')",'🇨🇿','Ahoj!')}
+ ${row("testVoice('en')",'🇬🇧','Hello!')}
+ ${row("sampleWord('HORSE')",'🐴','Horse')}
+ ${row("sampleWord('DOG')",'🐶','Dog')}
+ </div></div>`
+}
+function sampleWord(name){
+ const word=words.find(w=>w[2]===name)
+ if(word)say(label(word[0])+'. Anglicky se řekne',word[2].toLowerCase(),true)
+}
+
 function packUI(){
  const count=voicePack?Object.keys(voicePack.clips).length:0
  return `<p class="hint">${count?'ElevenLabs · '+count+' nahrávek. Chybějící věty přečte zařízení.':'Hlas zařízení. Můžeš načíst hotový balíček nahrávek ElevenLabs pro hraní offline.'}</p>
+ ${data.usePack&&count?voicePreview():''}
  <div class="actions">${count?btn('switchNarration()',data.usePack?'Použít hlas zařízení':'Zapnout ElevenLabs'):''}
  ${btn("document.getElementById('voiceFile').click()",count?'Změnit balíček':'Načíst hlasy ElevenLabs')}</div>
  <input hidden id="voiceFile" type="file" accept=".json,application/json" onchange="loadVoiceFile(this.files[0]);this.value=''">`
@@ -226,7 +244,7 @@ function say(t,en='',force=false){
 synth?.getVoices()
 function listen(el,force=false){
  if(!el||run?.locked||el.isConnected===false)return
- if(run&&!run.paused&&task().k==='english'&&el.dataset.en)return readTask(force)
+ if(run&&!run.paused&&task().k==='english'&&el.classList?.contains('enFlip'))return readTask(force)
  say(el.dataset.say??el.getAttribute('aria-label')??'',el.dataset.en||'',force)
 }
 const target=e=>e.target.closest?.('[data-say],button[aria-label]')
@@ -299,6 +317,8 @@ const routes=[
 ]
 const titles={feed:'Hostina',hunt:'Pátrání',duel:'Kouzelný souboj',english:'Slovíčka',rhythm:'Světlušky',line:'Korálky',pairs:'Pexeso',shadow:'Stíny',initial:'První písmeno',spell:'Slovní kouzlo',hop:'Skoky po kamenech',more:'Váhy',maze:'Bludiště',pay:'Obchůdek',code:'Malý programátor',missing:'Co zmizelo?',mix:'Lektvary',sort:'Třídění',mirror:'Zrcadlo',order:'Co bylo dřív?',math:'Počítání',clock:'Hodiny'}
 const variants={feed:['pay','math'],hunt:['shadow','missing'],pairs:['missing','rhythm'],initial:['spell','shadow'],spell:['initial','line'],line:['mirror','rhythm'],pay:['feed','more'],more:['math','hop'],maze:['code','mirror'],code:['maze','hop'],order:['sort','line'],shadow:['hunt','pairs'],hop:['more','math'],missing:['pairs','hunt'],mix:['sort','feed'],sort:['order','hunt'],mirror:['line','maze'],rhythm:['pairs','missing'],math:['clock','pay'],clock:['math','pay']}
+for(const [k,[ico,title]] of Object.entries(newGames))titles[k]=title
+const bonusChallenges=['share','turn','rhyme','compare','sudoku','cases','clap','groups','trail','switches','syllable','steps','detective','change','last','minutes','pipes']
 function pathFor(n){
  let route=routes[n][1].split(' '),v=data.visit[n]||0
  if(v){
@@ -311,6 +331,10 @@ function pathFor(n){
    if(list.length>1&&v%2)[route[list[0]],route[list.at(-1)]]=[route[list.at(-1)],route[list[0]]]
   }
  }
+ const extra=bonusChallenges[n]
+ const options=Object.keys(newGames).filter(k=>k!==extra&&!route.includes(k))
+ const next=v?options[(v-1+n*7)%options.length]:extra
+ route.splice(route.indexOf('duel')+(n%2?1:0),0,next)
  return route
 }
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1))
@@ -322,17 +346,14 @@ const foods=['🥜','🍎','🥕','🍌','🍓','🧀']
 const palette=['🔴','🔵','🟢','🟡']
 function make(k,n,h){
  let q={k,pos:0,taken:[],wrong:false,seq:[],list:[],msg:'',hint:'Zkus to ještě jednou.'}
+ if(newGames[k])return makeExtra(q,h)
  const choice=(v,all)=>{q.answer=v;q.list=mix([v,...mix([...new Set(all)].filter(x=>x!==v)).slice(0,h?3:2)])}
- const w=pick(words.filter(x=>x[1].length<=(h?7:4)))
+ const w=['initial','spell'].includes(k)?(()=>{const x=pick(czechWords.filter(v=>v.text.length<=(h?7:4)&&!v.text.includes('CH')));return [x.g,x.text]})():null
  switch(k){
  case 'feed':q.food=n===0?'🥜':n===7?'🥕':pick(foods);q.goal=rand(h?5:2,h?10:5);q.msg='Naplň misku.';q.say='Mám hlad! Dej mi do misky tolik kousků, kolik vidíš teček. Pak ťukni na fajfku.';break
  case 'hunt':{
  let set=mix([...symbols,...fruits.slice(1)]);q.goal=rand(2,h?5:3);q.answer=set.shift();q.list=mix([...Array(q.goal).fill(q.answer),...set.slice(0,(h?12:9)-q.goal)]);q.msg='Najdi všechny stejné obrázky.';q.say='Který obrázek hledáme? '+label(q.answer)+'. Najdi je všechny!';break}
- case 'english':{
- const groups=[[0,1,2,4],[8,18,13,9],[3,15,7,10],[2,21,5,11],[16,17,14,22],[6,19,23,20]]
- let lesson=[0,2,5,8,11,14,16].indexOf(n)
- const indices=groups[(lesson+(data.visit[n]||0))%groups.length]
- q.deck=mix(indices.map(j=>words[j])).slice(0,h?4:3);q.show=true;q.msg='Poslechni si slovíčka.';q.order=mix(q.deck);q.test=0;break}
+ case 'english':return lesson(-1,0,h)
  case 'pairs':q.list=mix(mix([...symbols,...fruits.slice(1)]).slice(0,h?6:3).flatMap(x=>[x,x]));q.face=[];q.msg='Najdi dvojice.';q.say='Otoč dvě kartičky. Kde se schovává stejný obrázek?';break
  case 'shadow':{
  q.choices=mix(times(17,i=>i)).slice(0,h?4:3);q.answer=pick(q.choices);q.list=q.choices;q.msg='Čí je to stín?';q.hint='Podívej se na uši, nožky a ocásek.';break}
@@ -389,7 +410,7 @@ const elements=[
 const elementOf=i=>[2,3,0,1,0,3,2,1,0,2,3,1,2,1,0,3,0][i]
 const prices=[200,250,300,350,400,400,450,450,500,500,500,550,550,600,600,650,800]
 const price=i=>prices[order.indexOf(i)]
-const balance=()=>data.wins.reduce((a,b)=>a+b.score,0)+data.practice*25-data.legends.reduce((n,i)=>n+price(i),0)
+const balance=()=>data.wins.reduce((a,b)=>a+b.score,0)+data.practice*25+(data.study?.points||0)-data.legends.reduce((n,i)=>n+price(i),0)
 const rareArt=i=>monster(i,'B').replace('monster phaseB', 'monster phaseB luminous').replace('style="','style="--glow:'+elements[elementOf(i)][2]+';')
 const petName=()=>data.pet>=0?(data.rare?'✦ ':'')+names[data.pet]:(data.h.g?'Hrdinka':'Hrdina')
 const player=(head=false)=>data.pet<0?hero(data.h,head):data.rare?rareArt(data.pet):monster(data.pet,'C')
@@ -981,7 +1002,7 @@ function practiceDone(){
 const task=()=>run.tasks[run.step]
 const active=()=>run&&!run.paused&&!run.locked
 function elapsed(){return run.total+(run.paused||run.locked||training()?0:performance.now()-run.start)}
-function training(){let q=task();return q.k==='duel'||q.k==='english'&&q.show}
+function training(){let q=task();return q.k==='duel'||['english','phrase','talk'].includes(q.k)&&q.show}
 function start(n,practice=false){
  if(!practice&&n>data.wins.length)return unlock(n)
  stopFight();clearTimeout(delay);box.close();hush()
@@ -996,15 +1017,13 @@ function readTask(force=false){
  if(!active())return
  let q=task()
  if(q.k==='duel')return q.phase!=='live'&&say(q.phase==='lost'?'Zkus to znovu. Můžeš si vybrat lehčí souboj.':'Pěstí se rozběhneš a bouchneš. Hůlkou vystřelíš kouzlo. Štítem se na chvilku ochráníš. Když ho zvedneš těsně před zásahem, střela se odrazí!','',force)
- if(q.k==='english'){
- let [e,w,en]=englishCard(q)
- return say(q.show?label(e)+'. Anglicky se řekne':q.clue?'Najdi obrázek. '+label(e)+'. Anglicky':'Kde je',en.toLowerCase(),force)
- }
+ if(q.k==='english')return speakEN(q,force)
+ if(q.k==='phrase'||q.k==='talk')return sayPhrase(q,force)
  say(q.say||q.msg,'',force)
 }
 function topbar(q){
  const route=run.tasks.map((t,i)=>`<i class="${i<run.step?'hit':i===run.step?'present':''}">${i<run.step?'✓':t.k==='duel'?'✦':''}</i>`).join('')
- return `<header>${circle('pauseGame()','pause','Pozastavit')}<div class="journey"><b>${run.practice?'Kouzelná aréna':routes[run.n][0]}</b>${run.practice?'':`<div class="meter">${route}</div>`}</div>${circle('toggle()',data.sound?'sound':'mute',data.sound?'Ztlumit':'Zapnout předčítání')}</header>`
+ return `<header>${circle('pauseGame()','pause','Pozastavit')}<div class="journey"><b>${run.study?courses[run.study.s][0]:run.practice?'Kouzelná aréna':routes[run.n][0]}</b>${run.practice?'':`<div class="meter">${route}</div>`}</div>${circle('toggle()',data.sound?'sound':'mute',data.sound?'Ztlumit':'Zapnout předčítání')}</header>`
 }
 function paint(){
  const q=task(),duel=q.k==='duel'
@@ -1023,6 +1042,7 @@ const undo=()=>btn('undoLast()','↶','Vzít poslední krok zpět','undo')
 const dots=(n,f=n)=>`<div class="beads">${times(n,i=>`<i class="${i<f?'':'crossed'}"></i>`).join('')}</div>`
 const slots=q=>row(q.seq.map((x,i)=>i<q.pos?pic(x):`<b class="slot ${i===q.pos?'next':''}">${q.k==='spell'&&(!data.hard||q.wrong)?pic(x):'?'}</b>`),'sequence')
 function render(q){
+ if(newGames[q.k])return renderExtra(q)
  switch(q.k){
  case 'feed':case 'pay':{
  const food=q.k==='feed',t=food?q.pos:q.taken.reduce((a,b)=>a+b,0)
@@ -1031,14 +1051,7 @@ function render(q){
  ${row([undo(),...(food?[soundBtn('act(0)',q.food,label(q.food),'tile snack')]:q.list.map((x,i)=>soundBtn(`act(${i})`,x,label(x),'tile coin'))),submit()])}`
  }
  case 'hunt':return row([pic(q.answer),pic(q.taken.length),'/ ',pic(q.goal)],'sequence')+tiles(q,'hunt grid'+(q.list.length===9?3:4))
- case 'english':{
- if(q.show){
- const [e,w,en]=englishCard(q)
- return `<div class="lesson">${soundBtn('readTask(true)',`<span>${e}</span><b>${w}</b><strong>${en}</strong>${icon('sound')}`,label(e),'flash',en.toLowerCase())}</div>
- <div class="steps">${q.deck.map((v,i)=>i===q.pos?'●':'○').join(' ')}</div>${btn('learn()',q.pos===q.deck.length-1?'Zkusím to!':'Další slovíčko','','primary')}`
- }
- return `<div class="prompt">${pic(englishCard(q)[2],'',englishCard(q)[2].toLowerCase())}</div>${tiles(q)}${btn('repeatLesson()','Ukázat znovu','','subtle')}`
- }
+ case 'english':return renderEnglish(q)
  case 'pairs':return row(q.list.map((x,i)=>{
  let open=q.face.includes(i)||q.taken.includes(i)
  return soundBtn(`act(${i})`,open?x:'✦',open?label(x):'Zavřená karta','tile flip '+(open?'open ':'')+(q.taken.includes(i)?'paired':''))
@@ -1071,18 +1084,6 @@ function render(q){
 
 function feedback(s,voice=true){const el=document.querySelector('#feedback');if(el)el.textContent=s;if(voice)say(s)}
 function error(s){let q=task();if(!q.wrong)run.help++;q.wrong=true;run.miss++;feedback(s||q.hint)}
-function hearWord(q){q.clue=false;const a=englishCard(q);q.list=mix(q.deck.map(x=>x[0]));q.answer=a[0];q.msg='Kde je obrázek?'}
-function learn(){
- if(!active())return
- let q=task()
- if(q.k!=='english'||!q.show)return
- if(++q.pos===q.deck.length){q.show=false;hearWord(q);run.start=performance.now()}
- paint();readTask()
-}
-function repeatLesson(){
- if(!active())return
- let q=task();run.total=elapsed();q.show=true;q.pos=0;q.msg='Poslechni si slovíčka.';paint();readTask()
-}
 function hideOne(){if(!active())return;let q=task();q.remain=q.list.map(x=>x===q.answer?'?':x);q.list=mix(q.list);q.show=false;q.msg='Který obrázek zmizel?';paint();readTask()}
 function undoLast(){
  if(!active())return
@@ -1128,19 +1129,13 @@ function goRobot(){
 function act(i){
  if(!active())return
  let q=task(),v=q.list[i]
+ if(newGames[q.k])return extraPick(q,i)
  if(q.taken.includes(i)&&['hunt','pairs','mirror','spell','hop','order'].includes(q.k))return
  switch(q.k){
  case 'feed':q.pos=Math.min(12,q.pos+1);paint();say(label(q.pos));return
  case 'pay':{let total=q.taken.reduce((a,b)=>a+b,0)+v;if(total>q.goal)return error('Tahle mince je moc velká.');q.taken.push(v);paint();say(label(total));return}
  case 'hunt':if(v!==q.answer)return error('Hledej stejný obrázek jako nahoře.');q.taken.push(i);paint();if(q.taken.length===q.goal)return solved();say(label(q.taken.length));return
- case 'english':if(q.show)return
- if(v!==q.answer){
-  if(!q.wrong)run.help++
-  q.wrong=true;run.miss++;q.clue=true
-  feedback('Zkus najít '+englishCard(q)[1]+'.',false);readTask();return
- }
- if(++q.test===q.order.length)return solved()
- hearWord(q);paint();readTask();return
+ case 'english':return englishPick(q,i)
  case 'pairs':
  if(q.face.includes(i))return
  q.face.push(i);paint();say(label(v))
@@ -1192,6 +1187,7 @@ function pauseGame(){
 }
 function resumeMenu(){
  if(!run?.paused)return
+ if(run.study)return popup('Pauza',`<div class="actions">${btn('closeBox()','Pokračovat','','primary')}${btn('map();school()','Škola')}${btn('map()','Na mapu')}</div>`)
  const combat=task().k==='duel'
  popup('Pauza',`<p>${names[run.i]} · ${titles[task().k]}</p>
  ${combat?'':'<p>Při návratu na mapu začneš tuto výpravu znovu.</p>'}
@@ -1212,6 +1208,7 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();pauseGame()}})
 function finish(){
+ if(run.study)return finishStudy()
  const {n,i,miss,help,total}=run,time=Math.floor(total/1000),bonus=Math.max(0,Math.floor((90-time)/3)),num=run.tasks.length-1
  const r={time,score:100*(num+1)+(num-help)*20+bonus,acc:Math.round(100*num/(num+miss)),hard:data.hard},old=data.wins[n]
  if(!old||r.score>old.score||r.score===old.score&&time<old.time)data.wins[n]=r
