@@ -44,6 +44,7 @@ function map(){
  }
  game.innerHTML=`<section class="map ${n===5?'five':''}">
  <header>${btn('customize()',`<span class="avatar">${player(true)}</span><span class="hide">${petName()}</span>${icon('edit')}`,'Upravit postavu','profile')}
+ ${btn('openBook()','<span>📚</span><span>Slovníček</span>','Obrázkový slovníček · 300 slov','schoolEntry')}
  ${btn('legendShop()',icon('star')+points+'<span class="hide"> · Legendy</span>','Legendární příšery za body','pill points')}
  ${circle('toggle()',data.sound?'sound':'mute',data.sound?'Vypnout zvuk':'Zapnout zvuk')}
  ${circle('settings()','gear','Nastavení')}</header>
@@ -1222,4 +1223,5 @@ function finish(){
  say(title+' '+names[i]+'. '+(gift?'Získáváš předmět. '+gift[2]+'.':jokes[i]))
 }
 map()
+
 

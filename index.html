@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Bubáci – Stezka strašidel</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="school.css">
 </head>
 <body>
 <div id="scene"></div>
@@ -19,6 +20,7 @@
 <dialog id="box"></dialog>
 <div id="toast" role="status"></div>
 <script src="art.js"></script>
+<script src="lexicon.js"></script>
 <script src="game.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){
  offline('Ukládám hru do zařízení…')
@@ -36,3 +38,4 @@
  navigator.serviceWorker.addEventListener('controllerchange',verifyOffline)
 }</script>
 </body></html>
+
