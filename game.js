@@ -26,7 +26,7 @@ function popup(title,html,wide=false){
  if(!box.open)box.showModal()
  box.scrollTop=0
 }
-function closeBox(){hush();box.close();if(run&&run.paused){run.paused=false;run.start=performance.now();readTask();if(task().phase==='live')animateFight(task())}}
+function closeBox(){binding=null;hush();box.close();if(run&&run.paused){run.paused=false;run.start=performance.now();readTask();if(task().phase==='live'){paint();animateFight(task())}}}
 box.oncancel=e=>{e.preventDefault();closeBox()}
 function switchWorld(w){world=w;map();if(w>worldOf(data.wins.length))toast('Nejdřív dokonči předchozí svět.')}
 function map(){
@@ -77,6 +77,98 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceA
 const readAttr=(t,en='')=>`data-say="${esc(t)}" data-en="${esc(en)}"`
 const pic=(x,t=label(x),en='')=>`<span class="listen" tabindex="0" role="button" aria-label="${esc(t||en)}" ${readAttr(t,en)}>${x}</span>`
 const soundBtn=(fn,x,t=label(x),cls='tile',en='')=>btn(fn,x,t||en,cls).replace('<button ',`<button ${readAttr(t,en)} `)
+// Offline narration. This app only imports finished recordings, never a service credential.
+let voicePack=null,activeClip=null,packRev=0
+function clipKey(lang,text){
+ return lang+'|'+String(text).normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ')
+}
+function checkPack(p){
+ if(p?.format!=='bubaci-eleven-v1'||!p.clips||typeof p.clips!=='object')throw Error('format')
+ const list=Object.entries(p.clips)
+ if(!list.length||list.length>1600)throw Error('size')
+ for(const [id,b64] of list){
+  if(!/^(cs|en)\|.{1,450}$/.test(id)||typeof b64!=='string'||b64.length>1550000||b64.length<80||
+   !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)||b64.length%4)throw Error('clip')
+ }
+ return p
+}
+function packStorage(value){
+ return new Promise((ok,fail)=>{
+  const req=window.indexedDB.open('bubaci-narration',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('audio')
+  req.onerror=()=>fail(req.error)
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('audio',value?'readwrite':'readonly')
+   const store=tx.objectStore('audio'),result=value?store.put(value,'cs-en'):store.get('cs-en')
+   tx.oncomplete=()=>{db.close();ok(result.result)}
+   tx.onabort=()=>{db.close();fail(tx.error)}
+  }
+ })
+}
+if(data.hasVoicePack&&window.indexedDB){
+ const rev=packRev
+ packStorage().then(p=>{
+  if(rev===packRev){voicePack=checkPack(p);updatePackUI()}
+ }).catch(()=>{if(rev===packRev)toast('Nahrávky se nepodařilo načíst. Používám hlas zařízení.')})
+}
+function packUI(){
+ const count=voicePack?Object.keys(voicePack.clips).length:0
+ return `<p class="hint">${count?'ElevenLabs · '+count+' nahrávek. Chybějící věty přečte zařízení.':'Hlas zařízení. Můžeš načíst hotový balíček nahrávek ElevenLabs pro hraní offline.'}</p>
+ <div class="actions">${count?btn('switchNarration()',data.usePack?'Použít hlas zařízení':'Zapnout ElevenLabs'):''}
+ ${btn("document.getElementById('voiceFile').click()",count?'Změnit balíček':'Načíst hlasy ElevenLabs')}</div>
+ <input hidden id="voiceFile" type="file" accept=".json,application/json" onchange="loadVoiceFile(this.files[0]);this.value=''">`
+}
+function updatePackUI(){
+ const panel=document.getElementById('voicePack')
+ if(panel&&box.open)panel.innerHTML=packUI()
+}
+async function loadVoiceFile(file){
+ if(!file)return
+ const rev=++packRev
+ try{
+  if(file.size>48000000)throw Error('large')
+  const pack=checkPack(JSON.parse(await file.text()))
+  if(rev!==packRev)return
+  hush();voicePack=pack;data.usePack=true;updatePackUI()
+  try{
+   await packStorage(pack)
+   if(rev!==packRev)return
+   data.hasVoicePack=true;save();toast('Hlasy ElevenLabs jsou uložené v tomto zařízení.')
+  }catch{toast('Nahrávky jsou dostupné jen do zavření hry.')}
+ }catch{toast('Vyber platný balíček Bubaci-hlasy.json do 48 MB.')}
+}
+function switchNarration(){
+ hush();data.usePack=!data.usePack;save();updatePackUI()
+ if(data.usePack)wakeVoice()
+ testVoice('cs')
+}
+function wakeVoice(){
+ if(!voicePack||!data.usePack)return
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext
+  if(!Audio)return
+  fxBus??=new Audio()
+  if(fxBus.state!=='running')fxBus.resume().catch(()=>{})
+ }catch{}
+}
+for(const name of ['click','pointerup','keydown'])document.addEventListener(name,wakeVoice,true)
+async function playClip(b64,current,next,fallback){
+ try{
+  const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))
+  const buffer=await fxBus.decodeAudioData(bytes.buffer)
+  if(!current())return
+  if(fxBus.state!=='running')throw Error('paused')
+  const source=fxBus.createBufferSource()
+  source.buffer=buffer;source.playbackRate.value=data.pace
+  source.connect(fxBus.destination)
+  source.onended=()=>{
+   if(activeClip!==source)return
+   activeClip=null
+   if(current())next()
+  }
+  activeClip=source;source.start()
+ }catch{if(current()){activeClip=null;fallback()}}
+}
 const synth=window.speechSynthesis
 let hoverTimer,holdTimer,touchEl,blockTap,voiceEpoch=0,reading=false
 const voiceList=lang=>(synth?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith(lang)).sort((a,b)=>rank(b)-rank(a))
@@ -85,20 +177,31 @@ let pendingVoice=null,startSpeech
 function hush(){
  clearTimeout(hoverTimer);clearTimeout(holdTimer);clearTimeout(startSpeech)
  voiceEpoch++;reading=false;pendingVoice=null;synth?.cancel()
+ if(activeClip){const clip=activeClip;activeClip=null;clip.onended=null;try{clip.stop()}catch{}}
 }
 function englishCard(q){return q.show?q.deck[q.pos]:q.order[q.test]}
 function say(t,en='',force=false){
  if(!force&&!data.sound){hush();return}
  const interrupted=!!(reading||synth?.speaking||synth?.pending)
  hush()
- if(!synth){if(force)toast('Hlas v tomto prohlížeči není dostupný.');return}
+ if(data.usePack&&voicePack)wakeVoice()
  const epoch=voiceEpoch,q=run&&task(),card=q?.k==='english'&&englishCard(q)
  const current=()=>epoch===voiceEpoch&&(!card||run&&task()===q&&englishCard(q)===card)
  const queue=[[t,'cs'],[en,'en']].filter(v=>v[0])
  function next(){
   if(!current())return
   if(!queue.length){reading=false;pendingVoice=null;return}
-  const [sentence,lang]=queue.shift(),voices=voiceList(lang)
+  const [sentence,lang]=queue.shift()
+  const b64=data.usePack&&voicePack?.clips[clipKey(lang,sentence)]
+  if(b64&&fxBus){
+   reading=true
+   playClip(b64,current,next,()=>systemVoice(sentence,lang))
+  }else systemVoice(sentence,lang)
+ }
+ function systemVoice(sentence,lang){
+  if(!current())return
+  if(!synth){if(force)toast('Hlas v tomto prohlížeči není dostupný.');next();return}
+  const voices=voiceList(lang)
   const v=voices.find(x=>x.name===data.voices[lang])||voices[0]
   const u=new SpeechSynthesisUtterance(sentence)
   if(v)u.voice=v
@@ -156,8 +259,8 @@ function toggle(){if(run?.locked)return;data.sound=!data.sound;save();hush();if(
 let offlineText='Pro hraní offline otevři hru z její webové adresy.'
 function offline(s){offlineText=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
 function help(){
- const t='Vyber zářícího bubáka. Když na obrázku chvilku podržíš prst, řeknu ti, co to je. V souboji se rozběhni šipkami. Pěstí bouchni zblízka, hůlkou čaruj z dálky. Přeskoč kouzlo nebo vlnu!'
- popup('Jak hrát?',`<p>${t}</p><p>Ve sbírce si vyber kamaráda na další cestu. Za hvězdičky si můžeš vybrat svítící legendu. V aréně si vyzkoušej údery a kouzla.</p><p>Každý úkol přinese 100 bodů a dalších 20 za první pokus. Za každé tři sekundy pod minutu a půl získáš bod navíc. Učení slovíček a souboj se do času nepočítají.</p>${btn('closeBox()','Jdeme na to!','','primary')}`);say(t)
+ const t='Vyber zářícího bubáka. Když na obrázku chvilku podržíš prst, řeknu ti, co to je. V souboji se můžeš hýbat a skákat. Pěstí bouchni zblízka, hůlkou čaruj z dálky. Kouzlo nebo vlnu přeskoč, nebo zvedni štít!'
+ popup('Jak hrát?',`<p>${t}</p><p>Stiskni štít včas a odrazíš střelu. Modrá ochrana trvá 1,2 sekundy, další štít můžeš zvednout po 3,2 sekundách.</p><p>Ve sbírce si vyber kamaráda na další cestu. Za hvězdičky si můžeš vybrat svítící legendu. V aréně si vyzkoušej údery a kouzla.</p><p>Každý úkol přinese 100 bodů a dalších 20 za první pokus. Za každé tři sekundy pod minutu a půl získáš bod navíc. Učení slovíček a souboj se do času nepočítají.</p>${btn('closeBox()','Jdeme na to!','','primary')}`);say(t)
 }
 function voiceChoice(lang,title){
  return `<label>${title}<select onchange="data.voices['${lang}']=this.value;save();testVoice('${lang}')"><option value="">Automaticky</option>${voiceList(lang).map(v=>`<option value="${esc(v.name)}" ${data.voices[lang]===v.name?'selected':''}>${esc(v.name)}${v.localService?' · offline':''}</option>`).join('')}</select></label>${circle(`testVoice('${lang}')`,'sound','Poslechnout hlas')}`
@@ -166,10 +269,11 @@ function testVoice(l){say(l==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdi
 function settings(){
  popup('Nastavení',`<h3>Obtížnost úkolů</h3><div class="choices">${['Lehčí · 5–6 let','Těžší · 7–8 let'].map((a,i)=>btn(`data.hard=${i};save();settings()`,a,'',data.hard===i?'on':'')).join('')}</div>
  <h3>Obtížnost soubojů</h3>${difficultyChoices('settings')}
- <h3>Předčítání</h3><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
+ <div class="actions">${btn('controlsMenu()','⌨ Ovládání souboje')}</div>
+ <h3>Předčítání</h3><div id="voicePack">${packUI()}</div><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 3.0</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 3.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -356,7 +460,45 @@ function arenaMenu(){
 }
 // Duels use a fixed simulation step. All distances are in arena units.
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v))
-const combatKeys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'hit',KeyJ:'hit',KeyK:'spell',KeyL:'item'}
+const defaultKeys=Object.freeze({left:'ArrowLeft',right:'ArrowRight',jump:'ArrowUp',shield:'KeyA',spell:'KeyS',hit:'KeyD',item:'KeyL'})
+const keyTitles={left:'Vlevo',right:'Vpravo',jump:'Skok',shield:'Štít',spell:'Kouzlo',hit:'Úder',item:'Výbava'}
+const keyLabels={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'Mezerník'}
+const allCodes=[...Object.keys(keyLabels),...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',c=>'Key'+c),...Array.from('1234567890',c=>'Digit'+c)]
+const moves=Object.keys(defaultKeys)
+function validKeys(keys){
+ return keys&&moves.every(m=>allCodes.includes(keys[m]))&&new Set(moves.map(m=>keys[m])).size===moves.length
+}
+if(!validKeys(data.keys))data.keys={...defaultKeys}
+const keyLabel=code=>keyLabels[code]||code.slice(-1)
+const hotkey=m=>keyLabel(data.keys[m])
+let binding=null
+function controlsMenu(){
+ binding=null;hush()
+ popup('Ovládání souboje',`<p class="hint">Vyber akci a stiskni novou klávesu. Obsazené klávesy si vymění místa.</p>
+ <div class="keyList">${moves.map(m=>btn(`pickBinding('${m}')`,keyTitles[m]+`<kbd>${hotkey(m)}</kbd>`,keyTitles[m]+' · '+hotkey(m))).join('')}</div>
+ <p class="hint">Esc pozastaví hru. Změny se ukládají do tohoto zařízení.</p>
+ <div class="actions">${btn('resetBindings()','Výchozí klávesy')}${btn(run?.paused?'resumeMenu()':'settings()','Hotovo','','primary')}</div>`)
+}
+function pickBinding(m){
+ if(!moves.includes(m))return
+ binding=m
+ popup(keyTitles[m],`<p>Stiskni klávesu nebo ji vyber dole.</p>
+ <div class="keyPicker">${allCodes.map(code=>btn(`assignKey('${code}')`,keyLabel(code),'',data.keys[m]===code?'chosen':'')).join('')}</div>
+ <div class="actions">${btn('controlsMenu()','Zrušit')}</div>`)
+}
+function assignKey(code){
+ if(!binding||!allCodes.includes(code))return
+ const previous=moves.find(m=>data.keys[m]===code)
+ if(previous)data.keys[previous]=data.keys[binding]
+ data.keys[binding]=code
+ save();controlsMenu()
+}
+function resetBindings(){data.keys={...defaultKeys};save();controlsMenu()}
+function inputCode(e){
+ if(e.code==='Space'||e.key===' '||e.key==='Spacebar')return 'Space'
+ if(/^[a-z]$/i.test(e.key||''))return 'Key'+e.key.toUpperCase()
+ return e.code||e.key
+}
 const fightersKeys=new Map()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let frameId,fxBus
@@ -380,7 +522,7 @@ function newDuel(n){
  const d=data.difficulty,m=modes[d],pet=data.pet
  const actor=(x,dir,max)=>({x,y:0,vy:0,knock:0,dir,life:max,max,hurt:0,inv:0,swing:0,cast:0,walk:0,shield:0,ice:0})
  const me=actor(200,1,m.life+Number(pet>=0&&pet%3===1)),foe=actor(800,-1,m.hp+worldOf(n)*2)
- return {k:'duel',phase:'ready',d,m,me,foe,time:0,used:false,hitCD:0,spellCD:0,chain:0,combo:0,
+ return {k:'duel',phase:'ready',d,m,me,foe,time:0,used:false,hitCD:0,spellCD:0,shieldCD:0,parry:0,chain:0,combo:0,
   elem:data.rare?elementOf(pet):-1,guard:pet>=0&&pet%3===2,power:pet>=0&&pet%3===0?1:0,
   plan:'roam',timer:1.55,turn:0,pattern:[],style:order[n]%4,stage:worldOf(n),chase:0,
   bolts:[],particles:[],pickup:null,spawn:3.6,shake:0,freeze:0,aim:null,flash:0}
@@ -402,24 +544,24 @@ function duelView(q){
   return `<div class="lobby"><div class="panel fightIntro">
   <h2>${retry?'Odveta?':'Kouzelný souboj'}</h2>
   <div class="lineup"><div>${player()}<b>${petName()}</b></div><strong>VS</strong><div>${monster(run.i,'B')}<b>${names[run.i]}</b></div></div>
-  <div class="miniGuide"><span>🥊 Úder</span><span>🪄 Kouzlo</span><span>⬆ Skok</span></div>
+  <div class="miniGuide">${[['shield','🛡️'],['spell','🪄'],['hit','🥊']].map(([m,i])=>`<span>${i} ${keyTitles[m]} <kbd>${hotkey(m)}</kbd></span>`).join('')}</div>
   ${difficultyChoices('lobby')}
   <div class="actions">${btn('beginFight()',icon('play')+(retry?'Znovu':'Do boje!'),'','primary')}${circle('readTask(true)','sound','Jak bojovat')}</div>
   </div></div>`
  }
  const hud=(side,title)=>`<div class="status ${side}"><b>${title}</b><strong id="${side}HP"></strong><div><i id="${side}Bar"></i></div></div>`
  const actor=(id,art)=>`<div class="actor" id="${id}"><div class="sprite">${art}</div></div>`
- const control=(key,ico,text,hotkey,help=text)=>`<button data-move="${key}" aria-label="${help}" title="${help} (${hotkey})"><span>${ico}</span><b>${text}</b><kbd>${hotkey}</kbd><i></i></button>`
+ const control=(key,ico,help=keyTitles[key])=>`<button data-move="${key}" aria-label="${help}" title="${help} (${hotkey(key)})"><span>${ico}</span><b>${keyTitles[key]}</b><kbd>${data.keys[key]==='Space'?'␣':hotkey(key)}</kbd><i></i></button>`
  return `<div class="fightHUD">${hud('me',petName())}<div id="energy" aria-label="Síla kouzla"></div>${hud('foe',names[run.i])}</div>
- <div class="ring" id="ring">
+ <div class="ring" id="ring" tabindex="-1" aria-label="Bojová plocha">
  <div class="runway"></div><div class="shadowSpot" id="foot1"></div><div class="shadowSpot" id="foot2"></div>
  ${actor('mine',player())}${actor('theirs',monster(run.i,'B'))}
  <canvas id="sparks" aria-hidden="true"></canvas>
  <div class="danger" id="danger"></div>
  </div>
  <div class="pad">
- ${control('left','◀','Vlevo','←')}${control('right','▶','Vpravo','→')}${control('jump','⬆','Skok','↑')}
- ${control('hit','🥊','Úder','J','Doběhni a bouchni')}${control('spell',q.elem<0?'🪄':elements[q.elem][0],'Kouzlo','K')}${control('item',g,'Výbava','L',name+'. '+tip)}
+ ${control('left','◀')}${control('right','▶')}${control('jump','⬆')}
+ ${control('shield','🛡️','Štít. Zachyť útok a odraz střelu.')}${control('spell',q.elem<0?'🪄':elements[q.elem][0])}${control('hit','🥊','Doběhni a bouchni')}${control('item',g,name+'. '+tip)}
  </div>`
 }
 function handleMove(q,key){
@@ -427,6 +569,11 @@ function handleMove(q,key){
  if(q.phase!=='live'||a.life<=0)return
  if(key==='jump'&&a.y<=0&&a.vy<=0){
   a.vy=790;soundFX('hop');burst(q,a.x,8,'#ccfcff',7);return
+ }
+ if(key==='shield'&&!q.shieldCD&&!a.shield){
+  q.shieldCD=3.2;a.shield=1.2;q.parry=.45;q.chase=0
+  burst(q,a.x,68,'#85eeff',9);soundFX('whoosh')
+  return
  }
  if(key==='hit'&&!q.hitCD){q.chase=1.5;q.aim=null}
  if(key==='spell'&&!q.spellCD){
@@ -455,12 +602,40 @@ function holdMove(id,k){
  if(!fightLive()||fightersKeys.has(id))return
  fightersKeys.set(id,k);handleMove(task(),k)
 }
+// A held key can outlive a fight, a focus change or a pause dialog.
+const capturedKeys=new Set()
+function consumeKey(e){
+ e.preventDefault();e.stopImmediatePropagation()
+}
 document.addEventListener('keydown',e=>{
- const k=combatKeys[e.code]
- if(!k||!fightLive()||e.ctrlKey||e.altKey||e.metaKey)return
- e.preventDefault();if(!e.repeat)holdMove(e.code,k)
-})
-document.addEventListener('keyup',e=>fightersKeys.delete(e.code))
+ const code=inputCode(e)
+ if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
+ if(capturedKeys.has(code)&&e.repeat){consumeKey(e);return}
+ if(binding&&box.open){
+  if(code==='Tab')return
+  if(code==='Enter')return
+  consumeKey(e);capturedKeys.add(code)
+  if(e.repeat)return
+  if(code==='Escape')controlsMenu()
+  else if(allCodes.includes(code))assignKey(code)
+  else toast('Vyber písmeno, číslo, šipku nebo mezerník.')
+  return
+ }
+ const combat=run&&task()?.k==='duel'
+ if(!combat)return
+ const live=fightLive()
+ const move=live&&moves.find(m=>data.keys[m]===code)
+ if(!move&&code!=='Space'&&!(live&&code==='Escape'))return
+ consumeKey(e);capturedKeys.add(code)
+ if(e.repeat)return
+ if(code==='Escape'){pauseGame();return}
+ if(move)holdMove(code,move)
+},true)
+document.addEventListener('keyup',e=>{
+ const code=inputCode(e)
+ fightersKeys.delete(code)
+ if(capturedKeys.delete(code)||code==='Space'&&run&&task()?.k==='duel')consumeKey(e)
+},true)
 for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,e=>fightersKeys.delete(e.pointerId),true)
 document.addEventListener('pointerdown',e=>{
  if(!fightLive()||e.button!==0)return
@@ -571,7 +746,7 @@ function stepFight(q,dt){
  const a=q.me,b=q.foe
  q.time+=dt
  const tick=(obj,keys)=>{for(const k of keys)obj[k]=Math.max(0,obj[k]-dt)}
- tick(q,['hitCD','spellCD','chain','chase','shake','flash'])
+ tick(q,['hitCD','spellCD','shieldCD','parry','chain','chase','shake','flash'])
  for(const f of [a,b]){
   tick(f,['shield','ice','inv','hurt','swing','cast'])
   f.x+=f.knock*dt;f.knock*=Math.exp(-9*dt)
@@ -621,7 +796,11 @@ function stepFight(q,dt){
   if(Math.abs(s.x-to.x)<56+s.r&&Math.abs(s.y-to.y-65)<53+s.r){
    if(s.ally){if(b.shield){burst(q,b.x,b.y+80,'#83edff',20);b.shield=0}
     hurtEnemy(q,s.damage,s.damage>=5);if(q.elem===0)b.ice=Math.max(b.ice,.55)}
-   else hurtPlayer(q)
+   else if(q.parry&&a.shield){
+    s.ally=true;s.v=-s.v;s.damage=2;s.color='#85eeff';s.type='star'
+    q.parry=0;q.power=Math.min(3,q.power+1)
+    burst(q,s.x,s.y,s.color,12,'ODRAZ!');soundFX('gem');return true
+   }else hurtPlayer(q)
    burst(q,s.x,s.y,s.color,14);return false
   }
   return s.x>-80&&s.x<1080
@@ -654,6 +833,7 @@ function endFight(q){
 function animateFight(q){
  stopFight()
  const by=id=>document.getElementById(id)
+ by('ring').focus?.({preventScroll:true})
  const canvas=by('sparks'),ctx=canvas.getContext('2d')
  const ui={ring:by('ring'),mine:by('mine'),theirs:by('theirs'),foot1:by('foot1'),foot2:by('foot2'),
   danger:by('danger'),meHP:by('meHP'),foeHP:by('foeHP'),meBar:by('meBar'),foeBar:by('foeBar'),energy:by('energy'),
@@ -696,7 +876,8 @@ function drawFight(q,c,ui,w,h){
   const k=button.dataset.move
   button.classList.toggle('pressed',[...fightersKeys.values()].includes(k))
   button.classList.toggle('charged',k==='spell'&&q.power===3)
-  const wait=k==='spell'?q.spellCD/(q.elem===2?.86:1.26):k==='hit'?q.hitCD/.96:k==='item'&&q.used?1:0
+  button.classList.toggle('guarding',k==='shield'&&a.shield>0)
+  const wait=k==='shield'?q.shieldCD/3.2:k==='spell'?q.spellCD/(q.elem===2?.86:1.26):k==='hit'?q.hitCD/.96:k==='item'&&q.used?1:0
   button.lastElementChild.style.transform='scaleY('+wait+')'
  }
  c.clearRect(0,0,w,h)
@@ -813,7 +994,7 @@ function start(n,practice=false){
 function readTask(force=false){
  if(!active())return
  let q=task()
- if(q.k==='duel')return q.phase!=='live'&&say(q.phase==='lost'?'Zkus to znovu. Můžeš si vybrat lehčí souboj.':'Pěstí se rozběhneš a bouchneš. Hůlkou vystřelíš kouzlo. Přeskoč, co na tebe letí! Když se bubák schová za štít, použij kouzlo.','',force)
+ if(q.k==='duel')return q.phase!=='live'&&say(q.phase==='lost'?'Zkus to znovu. Můžeš si vybrat lehčí souboj.':'Pěstí se rozběhneš a bouchneš. Hůlkou vystřelíš kouzlo. Štítem se na chvilku ochráníš. Když ho zvedneš těsně před zásahem, střela se odrazí!','',force)
  if(q.k==='english'){
  let [e,w,en]=englishCard(q)
  return say(q.show?label(e)+'. Anglicky se řekne':q.clue?'Najdi obrázek. '+label(e)+'. Anglicky':'Kde je',en.toLowerCase(),force)
@@ -1006,7 +1187,21 @@ function solved(text=''){
 function pauseGame(){
  if(!active())return
  run.total=elapsed();run.paused=true;stopFight();hush()
- popup('Pauza',`<p>${names[run.i]} · ${titles[task().k]}</p><p>Při návratu na mapu začneš tuto výpravu znovu.</p><div class="actions">${btn('map()','Na mapu')}${btn('closeBox()','Pokračovat','','primary')}</div>`)
+ resumeMenu()
+}
+function resumeMenu(){
+ if(!run?.paused)return
+ const combat=task().k==='duel'
+ popup('Pauza',`<p>${names[run.i]} · ${titles[task().k]}</p>
+ ${combat?'':'<p>Při návratu na mapu začneš tuto výpravu znovu.</p>'}
+ <div class="actions">${btn('closeBox()','Pokračovat','','primary')}${combat?btn('controlsMenu()','Ovládání'):''}${btn(combat?'askLeave()':'map()','Na mapu')}</div>`)
+ box.querySelector?.('.primary')?.focus?.({preventScroll:true})
+}
+function askLeave(){
+ if(!run?.paused)return
+ popup('Ukončit souboj?',`<p>${run.practice?'Tento trénink skončí bez bodů.':'Tuto výpravu začneš od začátku.'}</p>
+ <div class="actions">${btn('closeBox()','Pokračovat v boji','','primary')}${btn('map()','Ukončit a odejít')}</div>`)
+ box.querySelector?.('.primary')?.focus?.({preventScroll:true})
 }
 document.addEventListener('keydown',e=>{
  if(!active()||box.open)return
@@ -1027,3 +1222,4 @@ function finish(){
  say(title+' '+names[i]+'. '+(gift?'Získáváš předmět. '+gift[2]+'.':jokes[i]))
 }
 map()
+

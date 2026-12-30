@@ -1,4 +1,4 @@
-const cacheName="bubaci-v3.0"
+const cacheName="bubaci-v3.1"
 const pictures='krecak hadak myvalak krokodylak kostlivak zombik pavoucak dinosaurak zralocak meduzak chobotnicak dracak vosak gorilak rybak zabak'.split(' ').flatMap(s=>['A','B','C'].map(p=>'assets/postavy/'+s+'_'+p+'.png'))
 const urls=['./','index.html','manifest.webmanifest','style.css','art.js','game.js','bg.png','lava.png','worlds.png','zelvak.png',...pictures]
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -27,3 +27,4 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return
  e.respondWith(caches.open(cacheName).then(async c=>await c.match(e.request,{ignoreSearch:true})||fetch(e.request)))
 })
+

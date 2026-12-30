@@ -402,7 +402,7 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
 #sparks{inset:0;width:100%;height:100%}
 .danger{top:5%;left:50%;transform:translateX(-50%);white-space:nowrap;border:2px solid #ffdf71;font-size:clamp(14px,min(2.5vw,3dvh),32px);padding:.29em .85em;color:#ffefb5;background:#2c144ae8;box-shadow:0 4px 0 #1a063c66;border-radius:2em}
 .danger:empty{display:none}
-.pad{display:grid;grid-template-columns:repeat(6,1fr);width:min(96%,940px);gap:clamp(4px,1vw,18px);padding:0 0 max(14px,env(safe-area-inset-bottom));margin:auto;touch-action:none;-webkit-touch-callout:none}
+.pad{display:grid;grid-template-columns:repeat(7,1fr);width:min(96%,1030px);gap:clamp(4px,1vw,18px);padding:0 0 max(14px,env(safe-area-inset-bottom));margin:auto;touch-action:none;-webkit-touch-callout:none}
 .pad button{touch-action:none;position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;gap:3px;min-width:0;padding:.44em 0 .58em;font-size:clamp(13px,1.5vw,20px);border:2px solid #b599ff;background:linear-gradient(#7253ae,#432777);box-shadow:inset 0 4px #fff3,0 5px #301056;transition:none}
 .pad button span{font-size:clamp(24px,min(4.5vw,6.6dvh),59px);line-height:1.16;filter:drop-shadow(0 2px 0 #260d3aa3)}
 .pad kbd{position:absolute;top:4px;right:6px;font-size:12px;opacity:.8}
@@ -419,7 +419,9 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
  .status>div{width:90%}.status strong{font-size:13px;line-height:1.1}
  #energy{font-size:16px;padding:5px 3px}
  .ring{width:90%}.actor{width:30%}
- .pad{grid-template-columns:repeat(3,1fr);gap:10px 8px;width:min(92%,500px)}
+ .pad{grid-template-columns:repeat(12,minmax(0,1fr));gap:9px 5px;width:min(94%,540px)}
+ .pad button{grid-column:span 3}.pad button:nth-child(-n+3){grid-column:span 4}
+ .pad button:nth-child(n+4){flex-direction:column;gap:2px;line-height:1.04;font-size:clamp(12px,3vw,16px)}
  .pad button{flex-direction:row;font-size:clamp(12px,3.2vw,19px);height:clamp(51px,8.7dvh,83px)}
  .pad button span{font-size:clamp(21px,6.4vw,36px)}
  .danger{top:9%}
@@ -443,4 +445,24 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
  .fightIntro .difficulties button{font-size:13px;padding:3px 6px}
  .fightIntro .primary{padding:6px 12px}
 }
+
+
+.pad [data-move=shield]{background:linear-gradient(#299ac4,#145183);border-color:#a2f6ff}
+.pad .guarding{border-color:white;box-shadow:0 0 16px #75ebff,inset 0 0 12px #80fbff}
+.ring:focus{outline:none}
+.keyList,.keyPicker{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px auto}
+.keyList button{padding:7px 10px;font-size:clamp(14px,1.3vw,18px);justify-content:space-between;gap:4px;flex-wrap:wrap;border-radius:13px}
+.keyList kbd,.miniGuide kbd{display:inline-block;background:#ffdd85;color:#301849;box-shadow:0 3px #ab6834;border-radius:7px;font:900 .95em system-ui;padding:1px 7px;min-width:1.7em}
+.keyPicker{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.keyPicker button{padding:2px;min-width:0;border-radius:10px}
+.keyPicker button:nth-child(5){grid-column:span 3}
+.keyPicker button.chosen{border-color:gold;color:gold}
+@media(max-width:470px){
+ .keyList{grid-template-columns:1fr}
+ .keyPicker{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .keyPicker button:nth-child(5){grid-row:1;grid-column:1/7}
+ .keyPicker button{font-size:15px}
+}
+@media(max-width:520px),(pointer:coarse){.miniGuide kbd{display:none}}
+@media(max-height:550px) and (min-aspect-ratio:9/10){.pad{width:min(90%,880px)}.miniGuide kbd{display:none}}
 

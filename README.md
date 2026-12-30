@@ -9,10 +9,13 @@ Dobrodružství pro děti od 5 do 8 let. Sedmnáct výprav ve čtyřech světech
 Před soubojem vyber obtížnost a stiskni Do boje. Na lehkou obtížnost ti vždy zůstane poslední srdíčko. Obtížnost úkolů nastavíš zvlášť pod ozubeným kolečkem na mapě.
 
 - Šipkami se pohybuješ a skáčeš. Na dotykové obrazovce můžeš klepnout i přímo na místo v aréně.
-- Pěst (J nebo mezerník) tě dovede k soupeři. Přidrž ji pro sérii tří úderů. Třetí úder bubáka odhodí.
-- Hůlka (K) vyšle kouzlo. Na střední a těžké obtížnosti kouzlem prorazíš i štít. Tři zásahy pěstí nebo sebraná hvězda nabijí superkouzlo.
+- Pěst (D) tě dovede k soupeři. Přidrž ji pro sérii tří úderů. Třetí úder bubáka odhodí.
+- Hůlka (S) vyšle kouzlo. Na střední a těžké obtížnosti kouzlem prorazíš i štít. Tři zásahy pěstí nebo sebraná hvězda nabijí superkouzlo.
+- Štít (A) tě chrání 1,2 sekundy. Když ho stiskneš těsně před zásahem, odrazíš střelu a získáš jiskru. Znovu ho můžeš zvednout po 3,2 sekundách.
 - Předmět ze sbírky (L) použiješ jednou za souboj. Vlnu i výpad přeskočíš šipkou nahoru.
-- Pauzu spustíš tlačítkem vlevo nahoře nebo klávesou Escape.
+- Pauzu spustíš tlačítkem vlevo nahoře nebo klávesou Escape. Odchod na mapu z rozehraného souboje vyžaduje potvrzení.
+
+V Nastavení → Ovládání souboje nebo v pauze vyber akci a stiskni novou klávesu. Při výběru obsazené klávesy si akce vymění místa. Mezerník je standardně vypnutý. Změny se ukládají jen v tomto zařízení.
 
 ## Legendární příšery
 
@@ -26,6 +29,18 @@ V Safari otevři hru, vyber Sdílet → Přidat na plochu a zapni Otevřít jako
 
 Na obrázku nebo čísle chvíli podrž prst. Na počítači stačí najet myší. Reproduktor zopakuje zadání. V nastavení lze zvolit český a anglický hlas, které nabízí zařízení. Offline předčítání vyžaduje místní hlasy.
 
+### Volitelné hlasy ElevenLabs
+
+Hra umí přehrát místní balíček hotových českých a anglických nahrávek. Když některá věta v balíčku chybí, přečte ji hlas zařízení. Během hraní se ElevenLabs nekontaktuje.
+
+Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20 a novější](tools/elevenlabs.cjs). Stáhni ho do prázdné soukromé složky a otevři v ní terminál. Klíč k ElevenLabs nepatří do hry, do chatu ani do repozitáře. Skript se na něj zeptá skrytě v terminálu nebo použije proměnnou prostředí `ELEVENLABS_API_KEY`.
+
+1. Spusť `node elevenlabs.cjs`. Ukáže počet plánovaných nahrávek a znaků bez volání API.
+2. Vyber v ElevenLabs dva hlasy a místo `ID_CZ` a `ID_EN` použij jejich skutečná ID. Oba další příkazy čerpají kredity. Na zkoušku vytvoř jen šest klipů příkazem `node elevenlabs.cjs --demo ID_CZ ID_EN`.
+3. Přenes soubor `Bubaci-hlasy.json` do zařízení s hrou. V Nastavení zvol Načíst hlasy ElevenLabs a vyzkoušej oba reproduktory i slova HORSE a DOG.
+4. Pro další slovíčka, čísla a pokyny použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku.
+
 ## Spuštění a aktualizace
 
 Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš verzi mezipaměti v souboru sw.js. Postavy ve složce assets/postavy používají fáze A, B a C. Želvák má vlastní obrázek se třemi poli.
+
