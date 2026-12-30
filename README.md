@@ -40,9 +40,9 @@ V Safari otevři hru, vyber Sdílet → Přidat na plochu a zapni Otevřít jako
 
 Na obrázku nebo čísle chvíli podrž prst. Na počítači stačí najet myší. Reproduktor zopakuje zadání. V nastavení lze zvolit český a anglický hlas, které nabízí zařízení. Offline předčítání vyžaduje místní hlasy.
 
-### Volitelné hlasy ElevenLabs
+### Hlasy ElevenLabs
 
-Hra umí přehrát místní balíček hotových českých a anglických nahrávek. Když některá věta v balíčku chybí, přečte ji hlas zařízení. Během hraní se ElevenLabs nekontaktuje.
+Hra si automaticky stáhne 335 hotových nahrávek pro češtinu a angličtinu. Pokud již máš hru na ploše iPhonu nebo iPadu, otevři ji online, po stažení aktualizace ji úplně zavři a znovu otevři. Stav ověříš v nastavení u položky ElevenLabs. Tam můžeš také načíst vlastní balíček nebo přepnout na hlas zařízení. Když některá věta v balíčku chybí, přečte ji hlas zařízení. Během hraní se ElevenLabs nekontaktuje.
 
 Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20 a novější](tools/elevenlabs.cjs). Stáhni ho do prázdné soukromé složky a otevři v ní terminál. Klíč k ElevenLabs nepatří do hry, do chatu ani do repozitáře. Skript se na něj zeptá skrytě v terminálu nebo použije proměnnou prostředí `ELEVENLABS_API_KEY`.
 
@@ -60,4 +60,5 @@ Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš v
 ## Kontrola hry
 
 V kořeni projektu spusť `node tools/test-school.cjs`. Test bez knihoven a síťových požadavků simuluje výpravy, režimy školy, opakování a postup všemi 300 slovíčky na obou obtížnostech. Zkouší také nápovědy a obnovení hlavolamů.
+
 

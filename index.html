@@ -28,7 +28,7 @@
  function verifyOffline(){
   navigator.serviceWorker.ready.then(reg=>{
    const channel=new MessageChannel()
-   channel.port1.onmessage=e=>{offline(e.data.ready?'✓ Hra je uložená pro hraní offline. Předčítání bez internetu vyžaduje místní hlasy.':'Hra není plně uložená. Připoj se k internetu a obnov ji.');channel.port1.close()}
+   channel.port1.onmessage=e=>{offline(e.data.ready?'✓ Hra je uložená pro hraní offline. Nahrávky ElevenLabs jsou součástí hry.':'Hra není plně uložená. Připoj se k internetu a obnov ji.');channel.port1.close()}
    reg.active?.postMessage('check',[channel.port2])
   })
  }
@@ -36,7 +36,12 @@
   verifyOffline()
   reg.installing?.addEventListener('statechange',e=>{if(e.target.state==='redundant')offline('Stahování se nezdařilo. Zkus obnovit hru online.')})
  }).catch(()=>offline('Stažení pro hraní offline se nezdařilo.'))
- navigator.serviceWorker.addEventListener('controllerchange',verifyOffline)
+ const wasInstalled=!!navigator.serviceWorker.controller
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(wasInstalled&&!run&&!box.open)location.reload()
+  else{verifyOffline();if(wasInstalled)toast('Nová verze je připravená. Po hře ji znovu otevři.')}
+ })
 }</script>
 </body></html>
+
 

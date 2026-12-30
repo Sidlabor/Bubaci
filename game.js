@@ -89,7 +89,7 @@ function clipKey(lang,text){
 function checkPack(p){
  if(p?.format!=='bubaci-eleven-v1'||!p.clips||typeof p.clips!=='object')throw Error('format')
  const list=Object.entries(p.clips)
- if(!list.length||list.length>1600)throw Error('size')
+ if(!list.length||list.length>4000)throw Error('size')
  for(const [id,b64] of list){
   if(!/^(cs|en)\|.{1,450}$/.test(id)||typeof b64!=='string'||b64.length>1550000||b64.length<80||
    !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)||b64.length%4)throw Error('clip')
@@ -109,11 +109,41 @@ function packStorage(value){
   }
  })
 }
+// Only pre-rendered MP3 files from this site. No API credentials, microphone or player data.
+const releases=[['voices/start.json',335]]
+const plannedClips=releases.reduce((a,p)=>a+p[1],0)
+let publicLoading=false,voiceStatus='',voiceRequest=null,localPack=null
+if(data.usePack===undefined)data.usePack=true
+function mergeVoices(pack,local=false){
+ if(local)localPack=pack
+ const clips=Object.assign(Object.create(null),voicePack?.clips,pack.clips,localPack?.clips)
+ voicePack={format:'bubaci-eleven-v1',clips}
+ updatePackUI()
+}
+async function requestVoices(){
+ if(publicLoading||typeof window.fetch!=='function'||!releases.length)return
+ publicLoading=true;voiceStatus='Stahuji nahrávky pro hru…';updatePackUI()
+ let failed=0
+ for(const [url,expected] of releases){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),90000)
+  try{
+   const r=await window.fetch(url,{signal:abort.signal,credentials:'omit'})
+   if(!r.ok)throw Error('voice download')
+   const pack=checkPack(await r.json())
+   if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
+   mergeVoices(pack)
+  }catch{failed++}finally{clearTimeout(timer)}
+ }
+ publicLoading=false
+ voiceStatus=failed?'Část nahrávek chybí. Připoj se k internetu a zkus to znovu.':''
+ updatePackUI()
+}
+function getVoicesAgain(){voiceRequest=requestVoices()}
 if(data.hasVoicePack&&window.indexedDB){
  const rev=packRev
  packStorage().then(p=>{
-  if(rev===packRev){voicePack=checkPack(p);updatePackUI()}
- }).catch(()=>{if(rev===packRev)toast('Nahrávky se nepodařilo načíst. Používám hlas zařízení.')})
+  if(rev===packRev)mergeVoices(checkPack(p),true)
+ }).catch(()=>{if(rev===packRev)toast('Místní balíček se nepodařilo načíst. Použiji hlasy ze hry.')})
 }
 function voicePreview(){
  const row=(action,photo,word)=>btn(action,`<span aria-hidden="true">${photo}</span><b>${word}</b>${icon('sound')}`)
@@ -131,10 +161,12 @@ function sampleWord(name){
 
 function packUI(){
  const count=voicePack?Object.keys(voicePack.clips).length:0
- return `<p class="hint">${count?'ElevenLabs · '+count+' nahrávek. Chybějící věty přečte zařízení.':'Hlas zařízení. Můžeš načíst hotový balíček nahrávek ElevenLabs pro hraní offline.'}</p>
+ const status=!data.usePack?'Hlas zařízení':count?'ElevenLabs · '+count+' nahrávek':publicLoading?'Načítám ElevenLabs':'Hlas zařízení'
+ return `<p class="hint">${status}. ${voiceStatus||'Chybějící věty přečte zařízení.'}</p>
  ${data.usePack&&count?voicePreview():''}
  <div class="actions">${count?btn('switchNarration()',data.usePack?'Použít hlas zařízení':'Zapnout ElevenLabs'):''}
- ${btn("document.getElementById('voiceFile').click()",count?'Změnit balíček':'Načíst hlasy ElevenLabs')}</div>
+ ${!publicLoading&&voiceStatus?btn('getVoicesAgain()','Zkusit stáhnout znovu'):''}
+ ${btn("document.getElementById('voiceFile').click()",count?'Vlastní balíček':'Načíst hlasy ElevenLabs')}</div>
  <input hidden id="voiceFile" type="file" accept=".json,application/json" onchange="loadVoiceFile(this.files[0]);this.value=''">`
 }
 function updatePackUI(){
@@ -145,16 +177,16 @@ async function loadVoiceFile(file){
  if(!file)return
  const rev=++packRev
  try{
-  if(file.size>48000000)throw Error('large')
+  if(file.size>128000000)throw Error('large')
   const pack=checkPack(JSON.parse(await file.text()))
   if(rev!==packRev)return
-  hush();voicePack=pack;data.usePack=true;updatePackUI()
+  hush();data.usePack=true;mergeVoices(pack,true)
   try{
    await packStorage(pack)
    if(rev!==packRev)return
    data.hasVoicePack=true;save();toast('Hlasy ElevenLabs jsou uložené v tomto zařízení.')
   }catch{toast('Nahrávky jsou dostupné jen do zavření hry.')}
- }catch{toast('Vyber platný balíček Bubaci-hlasy.json do 48 MB.')}
+ }catch{toast('Vyber platný balíček Bubaci-hlasy.json do 128 MB.')}
 }
 function switchNarration(){
  hush();data.usePack=!data.usePack;save();updatePackUI()
@@ -162,7 +194,7 @@ function switchNarration(){
  testVoice('cs')
 }
 function wakeVoice(){
- if(!voicePack||!data.usePack)return
+ if(!data.usePack)return
  try{
   const Audio=window.AudioContext||window.webkitAudioContext
   if(!Audio)return
@@ -175,6 +207,8 @@ async function playClip(b64,current,next,fallback){
  try{
   const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))
   const buffer=await fxBus.decodeAudioData(bytes.buffer)
+  if(!current())return
+  if(fxBus.state!=='running')await fxBus.resume()
   if(!current())return
   if(fxBus.state!=='running')throw Error('paused')
   const source=fxBus.createBufferSource()
@@ -203,7 +237,7 @@ function say(t,en='',force=false){
  if(!force&&!data.sound){hush();return}
  const interrupted=!!(reading||synth?.speaking||synth?.pending)
  hush()
- if(data.usePack&&voicePack)wakeVoice()
+ if(data.usePack)wakeVoice()
  const epoch=voiceEpoch,q=run&&task(),card=q?.k==='english'&&englishCard(q)
  const current=()=>epoch===voiceEpoch&&(!card||run&&task()===q&&englishCard(q)===card)
  const queue=[[t,'cs'],[en,'en']].filter(v=>v[0])
@@ -238,8 +272,15 @@ function say(t,en='',force=false){
   pendingVoice=u;reading=true;synth.speak(u)
  }
  // Let mobile speech engines clear the cancelled phrase before starting a new card.
- if(interrupted||card){reading=true;startSpeech=setTimeout(next,85)}
- else next()
+ function begin(){
+  if(!current())return
+  if(interrupted||card){reading=true;startSpeech=setTimeout(next,85)}
+  else next()
+ }
+ if(data.usePack&&publicLoading&&!voicePack&&voiceRequest){
+  reading=true
+  Promise.race([voiceRequest,new Promise(ok=>setTimeout(ok,3200))]).then(begin)
+ }else begin()
 }
 synth?.getVoices()
 function listen(el,force=false){
@@ -292,7 +333,7 @@ function settings(){
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 3.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -1221,4 +1262,7 @@ function finish(){
 }
 map()
 
+
+
+getVoicesAgain()
 
