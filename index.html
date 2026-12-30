@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e103e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bubáci">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="assets/postavy/krecak_C.png">
+<link rel="icon" href="assets/postavy/krecak_C.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Bubáci – Stezka strašidel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene"></div>
+<main id="game"></main>
+<dialog id="box"></dialog>
+<div id="toast" role="status"></div>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){
+ offline('Ukládám hru do zařízení…')
+ function verifyOffline(){
+  navigator.serviceWorker.ready.then(reg=>{
+   const channel=new MessageChannel()
+   channel.port1.onmessage=e=>{offline(e.data.ready?'✓ Hra je uložená pro hraní offline. Předčítání bez internetu vyžaduje místní hlasy.':'Hra není plně uložená. Připoj se k internetu a obnov ji.');channel.port1.close()}
+   reg.active?.postMessage('check',[channel.port2])
+  })
+ }
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  verifyOffline()
+  reg.installing?.addEventListener('statechange',e=>{if(e.target.state==='redundant')offline('Stahování se nezdařilo. Zkus obnovit hru online.')})
+ }).catch(()=>offline('Stažení pro hraní offline se nezdařilo.'))
+ navigator.serviceWorker.addEventListener('controllerchange',verifyOffline)
+}</script>
+</body></html>

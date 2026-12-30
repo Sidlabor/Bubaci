@@ -1,0 +1,18 @@
+{
+  "name": "Bubáci – Stezka strašidel",
+  "short_name": "Bubáci",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e103e",
+  "theme_color": "#1e103e",
+  "lang": "cs",
+  "icons": [
+    {
+      "src": "assets/postavy/krecak_C.png",
+      "type": "image/png",
+      "sizes": "416x416"
+    }
+  ]
+}
