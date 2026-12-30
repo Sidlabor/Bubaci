@@ -5,7 +5,7 @@ const order=[0,1,2,3,4,5,6,7,8,9,10,14,12,13,15,16,11]
 const jokes=['Místo krve saju džus.','Už tři roky si zkouším zavázat tkaničky.','Čaruju jenom v úterý.','Čistím si zuby koštětem.','Při tanci hraju na vlastní žebra.','Mozek mám v opravně.','Na zimu potřebuju osm ponožek.','Na záda si nedosáhnu. Podrbeš mě?','Moje nejoblíbenější hra je kousaná.','V noci dělám lampičku rybám.','Umím si dát čtyřikrát placáka najednou.','Když kýchnu, máme k večeři topinky.','Bzučím i ze spaní.','Loupu banány i v rukavicích.','Bublám plynně třemi jazyky.','Korunu mám. Teď ještě najít království.','Doma jsem vždycky první.']
 const game=document.querySelector('#game'),box=document.querySelector('#box'),scene=document.querySelector('#scene')
 const key='bubaci-cz-1'
-let data={h:{g:0,c:0,s:0,f:0,o:0},sound:true,hard:0,wins:[],pet:-1,item:0,voices:{},pace:1,practice:0,visit:{},spoken:[],coins:0},storageOK=true
+let data={h:{g:0,c:0,s:0,f:0,o:0},sound:true,hard:0,wins:[],pet:-1,item:0,voices:{},pace:1,practice:0,visit:{},spoken:[],coins:0,legends:[],rare:false,difficulty:0},storageOK=true
 try{Object.assign(data,JSON.parse(localStorage.getItem(key))||{})}catch{storageOK=false}
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{storageOK=false;toast('Ukládání je vypnuté. Pokrok zůstane jen do zavření hry.')}}
 const times=(n,f)=>Array.from({length:n},(_,i)=>f(i))
@@ -26,15 +26,15 @@ function popup(title,html,wide=false){
  if(!box.open)box.showModal()
  box.scrollTop=0
 }
-function closeBox(){hush();box.close();if(run&&run.paused){run.paused=false;run.start=performance.now();readTask()}}
+function closeBox(){hush();box.close();if(run&&run.paused){run.paused=false;run.start=performance.now();readTask();if(task().phase==='live')animateFight(task())}}
 box.oncancel=e=>{e.preventDefault();closeBox()}
 function switchWorld(w){world=w;map();if(w>worldOf(data.wins.length))toast('Nejdřív dokonči předchozí svět.')}
 function map(){
- clearTimeout(delay);hush();box.close();run=null
+ stopFight();clearTimeout(delay);hush();box.close();run=null
  scene.className='w'+world
  document.body.append(document.querySelector("#toast"))
  document.querySelector("#toast").classList.remove("visible")
- const count=data.wins.length,points=data.wins.reduce((a,b)=>a+b.score,0)+data.practice*25
+ const count=data.wins.length,points=balance()
  let n=world===3?5:4
  const pos=portrait.matches?(n===4?[[25,40],[74,38],[74,68],[25,69]]:[[22,36],[76,34],[50,51],[22,70],[78,70]]):(n===4?[[16,65],[39,48],[61,65],[84,48]]:[[12,64],[31,47],[50,64],[69,47],[88,64]])
  let line='M'+pos[0].join(' ')
@@ -43,8 +43,8 @@ function map(){
  line+=Math.abs(x-a)<10?` C${x+19} ${my} ${a+17} ${my} ${a} ${b}`:` C${mx} ${y+4} ${mx} ${b-4} ${a} ${b}`
  }
  game.innerHTML=`<section class="map ${n===5?'five':''}">
- <header>${btn('customize()',`<span class="avatar">${data.pet>=0?monster(data.pet,"C"):hero(data.h,true)}</span><span class="hide">${petName()}</span>${icon('edit')}`,'Upravit postavu','profile')}
- <div class="pill points" title="Celkem bodů">${icon('star')} ${points}</div>
+ <header>${btn('customize()',`<span class="avatar">${player(true)}</span><span class="hide">${petName()}</span>${icon('edit')}`,'Upravit postavu','profile')}
+ ${btn('legendShop()',icon('star')+points+'<span class="hide"> · Legendy</span>','Legendární příšery za body','pill points')}
  ${circle('toggle()',data.sound?'sound':'mute',data.sound?'Vypnout zvuk':'Zapnout zvuk')}
  ${circle('settings()','gear','Nastavení')}</header>
  <div class="title"><div class="eyebrow">SVĚT ${world+1} / 4</div><h1>${worlds[world]}</h1><div class="worldStory">${worldStories[world]}</div></div>
@@ -62,7 +62,7 @@ portrait.onchange=()=>{if(!run&&!box.open)map()}
 function customize(){draft={...data.h};editor()}
 function editor(){
  const group=(title,k,arr,labels)=>`<h3>${title}</h3><div class="choices">${arr.map((val,i)=>btn(`draft.${k}=${i};editor()`,labels?`<span style="background:${val}">${draft[k]===i?icon('check'):''}</span>`:val,labels?labels[i]:'',(labels?'swatch ':'')+(draft[k]===i?'on':''))).join('')}</div>`
- popup('Moje postava',`<div class="custom"><div>${hero(draft)}</div><div>${group('Postava','g',['Kluk','Holka'])}${group('Pleť','s',skin,['Světlá','Zlatá','Hnědá','Tmavá'])}${group('Vlasy','f',hair,['Hnědé','Blond','Černé','Zrzavé','Fialové'])}${group('Oblečení','o',['Triko','Šaty','Lacláče'])}${group('Barva','c',colors,['Modrá','Fialová','Červená','Zelená','Oranžová','Růžová'])}</div></div>${btn('data.h=draft;data.pet=-1;save();map()','Uložit postavu','','primary')}`,true)
+ popup('Moje postava',`<div class="custom"><div>${hero(draft)}</div><div>${group('Postava','g',['Kluk','Holka'])}${group('Pleť','s',skin,['Světlá','Zlatá','Hnědá','Tmavá'])}${group('Vlasy','f',hair,['Hnědé','Blond','Černé','Zrzavé','Fialové'])}${group('Oblečení','o',['Triko','Šaty','Lacláče'])}${group('Barva','c',colors,['Modrá','Fialová','Červená','Zelená','Oranžová','Růžová'])}</div></div>${btn('data.h=draft;data.pet=-1;data.rare=false;save();map()','Uložit postavu','','primary')}`,true)
 }
 
 
@@ -81,38 +81,66 @@ const synth=window.speechSynthesis
 let hoverTimer,holdTimer,touchEl,blockTap,voiceEpoch=0,reading=false
 const voiceList=lang=>(synth?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith(lang)).sort((a,b)=>rank(b)-rank(a))
 function rank(v){return (v.localService?5:0)+(/premium|enhanced|natural|neural|vyšší|rozšířen/i.test(v.name)?10:0)+(/zuzana|serena|samantha|eliska|eliška|sonia/i.test(v.name)?2:0)}
-function hush(){clearTimeout(hoverTimer);clearTimeout(holdTimer);voiceEpoch++;reading=false;synth?.cancel()}
+let pendingVoice=null,startSpeech
+function hush(){
+ clearTimeout(hoverTimer);clearTimeout(holdTimer);clearTimeout(startSpeech)
+ voiceEpoch++;reading=false;pendingVoice=null;synth?.cancel()
+}
+function englishCard(q){return q.show?q.deck[q.pos]:q.order[q.test]}
 function say(t,en='',force=false){
- if(!force&&!data.sound)return
+ if(!force&&!data.sound){hush();return}
+ const interrupted=!!(reading||synth?.speaking||synth?.pending)
  hush()
  if(!synth){if(force)toast('Hlas v tomto prohlížeči není dostupný.');return}
- const epoch=voiceEpoch
- let queue=[[t,'cs'],[en,'en']].filter(v=>v[0])
+ const epoch=voiceEpoch,q=run&&task(),card=q?.k==='english'&&englishCard(q)
+ const current=()=>epoch===voiceEpoch&&(!card||run&&task()===q&&englishCard(q)===card)
+ const queue=[[t,'cs'],[en,'en']].filter(v=>v[0])
  function next(){
-  if(epoch!==voiceEpoch)return
-  if(!queue.length){reading=false;return}
+  if(!current())return
+  if(!queue.length){reading=false;pendingVoice=null;return}
   const [sentence,lang]=queue.shift(),voices=voiceList(lang)
   const v=voices.find(x=>x.name===data.voices[lang])||voices[0]
-  let u=new SpeechSynthesisUtterance(sentence)
+  const u=new SpeechSynthesisUtterance(sentence)
   if(v)u.voice=v
   u.lang=v?.lang||(lang==='cs'?'cs-CZ':'en-GB')
   u.rate=(lang==='cs'?.96:.83)*data.pace;u.pitch=1.04
-  u.onend=()=>{if(epoch===voiceEpoch)next()}
-  u.onerror=e=>{if(epoch!==voiceEpoch)return;reading=false;if(!['interrupted','canceled'].includes(e.error))toast('Zkontroluj hlas v nastavení zařízení.')}
-  reading=true;synth.speak(u)
+  u.onend=()=>{if(current()&&pendingVoice===u)next()}
+  u.onerror=e=>{
+   if(!current()||pendingVoice!==u)return
+   pendingVoice=null;reading=false
+   if(!['interrupted','canceled'].includes(e.error)){
+    if(queue.length)next()
+    else toast('Zkontroluj hlas v nastavení zařízení.')
+   }
+  }
+  pendingVoice=u;reading=true;synth.speak(u)
  }
- next()
+ // Let mobile speech engines clear the cancelled phrase before starting a new card.
+ if(interrupted||card){reading=true;startSpeech=setTimeout(next,85)}
+ else next()
 }
 synth?.getVoices()
-function listen(el,force=false){if(!el||run?.locked)return;say(el.dataset.say??el.getAttribute('aria-label')??'',el.dataset.en||'',force)}
+function listen(el,force=false){
+ if(!el||run?.locked||el.isConnected===false)return
+ if(run&&!run.paused&&task().k==='english'&&el.dataset.en)return readTask(force)
+ say(el.dataset.say??el.getAttribute('aria-label')??'',el.dataset.en||'',force)
+}
 const target=e=>e.target.closest?.('[data-say],button[aria-label]')
-document.addEventListener('pointerover',e=>{
- let el=target(e);if(!el||e.pointerType!=='mouse'||el.contains(e.relatedTarget))return
- clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>{if(el.isConnected&&data.sound&&!el.disabled)listen(el)},340)
+let hoverEl,mouseX,mouseY
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||e.clientX===mouseX&&e.clientY===mouseY)return
+ mouseX=e.clientX;mouseY=e.clientY
+ const el=target(e)
+ if(hoverEl===el)return
+ hoverEl=el;clearTimeout(hoverTimer)
+ if(!el||run&&!run.paused&&task().phase==='live')return
+ const epoch=voiceEpoch
+ hoverTimer=setTimeout(()=>{if(epoch===voiceEpoch&&el===hoverEl&&el.isConnected&&data.sound&&!el.disabled&&!reading)listen(el)},340)
 })
-document.addEventListener('pointerout',e=>{if(!target(e)?.contains(e.relatedTarget))clearTimeout(hoverTimer)})
+document.addEventListener('pointerout',e=>{if(!target(e)?.contains(e.relatedTarget)){hoverEl=null;clearTimeout(hoverTimer)}})
 document.addEventListener('pointerdown',e=>{
- clearTimeout(hoverTimer);blockTap=null;touchEl=target(e)
+ clearTimeout(hoverTimer);clearTimeout(holdTimer);blockTap=null;touchEl=target(e)
+ if(run&&!run.paused&&task().phase==='live')return
  if(e.pointerType==='mouse'||!touchEl||!data.sound)return
  holdTimer=setTimeout(()=>{if(touchEl){blockTap=touchEl;listen(touchEl)}},370)
 },true)
@@ -124,23 +152,24 @@ document.addEventListener('click',e=>{
  if(el?.classList.contains('listen'))listen(el)
 },true)
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('listen')){e.preventDefault();listen(e.target)}})
-function toggle(){if(run?.locked)return;data.sound=!data.sound;save();hush();if(run){paint();readTask()}else{map();say('Jsem tady. Pojďme si hrát!')}}
+function toggle(){if(run?.locked)return;data.sound=!data.sound;save();hush();if(run){paint();readTask();if(task().phase==='live')animateFight(task())}else{map();say('Jsem tady. Pojďme si hrát!')}}
 let offlineText='Pro hraní offline otevři hru z její webové adresy.'
 function offline(s){offlineText=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
 function help(){
- const t='Vyber zářícího bubáka. Když na obrázku chvilku podržíš prst, řeknu ti, co to je. Až uvidíš blesk, zvedni štít. Když bubák odpočívá, zkus hůlku.'
- popup('Jak hrát?',`<p>${t}</p><p>Ve sbírce si vyber kamaráda na další cestu. V aréně můžeš kouzlit s kýmkoliv.</p><p>Každý úkol přinese 100 bodů a dalších 20 za první pokus. Za každé tři sekundy pod minutu a půl získáš bod navíc. Učení slovíček a souboj se do času nepočítají.</p>${btn('closeBox()','Jdeme na to!','','primary')}`);say(t)
+ const t='Vyber zářícího bubáka. Když na obrázku chvilku podržíš prst, řeknu ti, co to je. V souboji se rozběhni šipkami. Pěstí bouchni zblízka, hůlkou čaruj z dálky. Přeskoč kouzlo nebo vlnu!'
+ popup('Jak hrát?',`<p>${t}</p><p>Ve sbírce si vyber kamaráda na další cestu. Za hvězdičky si můžeš vybrat svítící legendu. V aréně si vyzkoušej údery a kouzla.</p><p>Každý úkol přinese 100 bodů a dalších 20 za první pokus. Za každé tři sekundy pod minutu a půl získáš bod navíc. Učení slovíček a souboj se do času nepočítají.</p>${btn('closeBox()','Jdeme na to!','','primary')}`);say(t)
 }
 function voiceChoice(lang,title){
  return `<label>${title}<select onchange="data.voices['${lang}']=this.value;save();testVoice('${lang}')"><option value="">Automaticky</option>${voiceList(lang).map(v=>`<option value="${esc(v.name)}" ${data.voices[lang]===v.name?'selected':''}>${esc(v.name)}${v.localService?' · offline':''}</option>`).join('')}</select></label>${circle(`testVoice('${lang}')`,'sound','Poslechnout hlas')}`
 }
 function testVoice(l){say(l==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdičku?':'',l==='en'?'Hello! Can you find the little star?':'',true)}
 function settings(){
- popup('Nastavení',`<div class="choices">${['5–6 let','7–8 let'].map((a,i)=>btn(`data.hard=${i};save();settings()`,a,'',data.hard===i?'on':'')).join('')}</div>
+ popup('Nastavení',`<h3>Obtížnost úkolů</h3><div class="choices">${['Lehčí · 5–6 let','Těžší · 7–8 let'].map((a,i)=>btn(`data.hard=${i};save();settings()`,a,'',data.hard===i?'on':'')).join('')}</div>
+ <h3>Obtížnost soubojů</h3>${difficultyChoices('settings')}
  <h3>Předčítání</h3><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 3.0</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -241,15 +270,61 @@ dict['🍂']='suché listí';dict['🟤']='kukla'
 
 
 const gear=[
- [0,'🧪','Malinový lektvar','Vrátí dvě srdíčka a doplní jiskry.'],
- [1,'🪶','Pírko','Odrazí kouzlo a vezme dvě bubliny.'],
- [3,'🧊','Ledová kostka','Na dvě kola uspí soupeře.'],
- [5,'🔔','Zvonek','Prasknou tři bubliny i pod štítem.'],
- [8,'🐚','Mušle','Dvě kola tě ochrání a přidá jiskru.'],
- [12,'💎','Dračí krystal','Vezme čtyři bubliny a doplní sílu.']]
-const petName=()=>data.pet>=0?names[data.pet]:(data.h.g?'Hrdinka':'Hrdina')
-const player=()=>data.pet>=0?monster(data.pet,'C'):hero(data.h)
-const trait=i=>i<0?'':(['Začíná s jiskrou navíc.','Má jedno srdíčko navíc.','Odrazí první kouzlo i bez štítu.'])[i%3]
+ [0,'🧪','Malinový lektvar','Vrátí dvě srdíčka a nabije kouzlo.'],
+ [1,'🪶','Pírko','Odrazí střely a srazí soupeře o dva body.'],
+ [3,'🧊','Ledová kostka','Zmrazí soupeře na čtyři sekundy.'],
+ [5,'🔔','Zvonek','Zvuková vlna sebere tři body.'],
+ [8,'🐚','Mušle','Na šest sekund tě ochrání.'],
+ [12,'💎','Dračí krystal','Výbuch sebere čtyři body a nabije kouzlo.']]
+const elements=[
+ ['❄','Mráz','#55efff','Kouzlo na chvíli zmrazí soupeře.'],
+ ['🔥','Plamen','#ff9d38','Ohnivá koule má větší sílu.'],
+ ['⚡','Blesk','#faf352','Hůlka čaruje rychleji.'],
+ ['♥','Život','#66ffaa','Třetí úder v řadě vrací srdíčko.']]
+const elementOf=i=>[2,3,0,1,0,3,2,1,0,2,3,1,2,1,0,3,0][i]
+const prices=[200,250,300,350,400,400,450,450,500,500,500,550,550,600,600,650,800]
+const price=i=>prices[order.indexOf(i)]
+const balance=()=>data.wins.reduce((a,b)=>a+b.score,0)+data.practice*25-data.legends.reduce((n,i)=>n+price(i),0)
+const rareArt=i=>monster(i,'B').replace('monster phaseB', 'monster phaseB luminous').replace('style="','style="--glow:'+elements[elementOf(i)][2]+';')
+const petName=()=>data.pet>=0?(data.rare?'✦ ':'')+names[data.pet]:(data.h.g?'Hrdinka':'Hrdina')
+const player=(head=false)=>data.pet<0?hero(data.h,head):data.rare?rareArt(data.pet):monster(data.pet,'C')
+const trait=i=>i<0?'':(['Začíná s jiskrou navíc.','Má jedno srdíčko navíc.','Odrazí první zásah i bez štítu.'])[i%3]
+const modes=[
+ {name:'Lehká',note:'Pomalý soupeř. Poslední srdíčko ti zůstane.',life:5,speed:295,warning:1.35,rest:1.75,hp:14},
+ {name:'Střední',note:'Štít prorazíš kouzlem. Přeskoč soupeřovy útoky.',life:5,speed:400,warning:.92,rest:1.18,hp:18},
+ {name:'Těžká',note:'Rychlé výpady a dvojité střely. Máš čtyři srdíčka.',life:4,speed:525,warning:.65,rest:.83,hp:25}]
+function difficultyChoices(where){
+ return `<div class="choices difficulties">${modes.map((m,i)=>btn(`setDifficulty(${i},'${where}')`,m.name,m.name+' obtížnost',i===data.difficulty?'on':'')).join('')}</div><p class="modeNote">${modes[data.difficulty].note}</p>`
+}
+function setDifficulty(i,where){
+ if(!modes[i])return
+ data.difficulty=i;save()
+ if(where==='settings')settings()
+ else if(where==='arena')arenaMenu()
+ else if(active()&&task().phase!=='live')paint()
+ say(modes[i].note)
+}
+function legendShop(){
+ popup('Legendární příšery',`<div class="actions">${btn('album()',icon('cards')+'Sbírka')}<span class="wallet">${icon('star')} ${balance()} bodů</span></div>
+ <p class="hint">Vyber si zářící podobu na cestu i do arény. Máš ${data.legends.length} ze 17.</p>
+ <div class="collection legends">${order.map(i=>{
+  const [emoji,title,color]=elements[elementOf(i)],owned=data.legends.includes(i),chosen=data.rare&&data.pet===i
+  const cost=owned?(chosen?'✓ Hraješ':'Vybrat'):icon('star')+price(i)
+  return soundBtn(`legendCard(${i})`,`<small style="color:${color}">${emoji} ${title}</small>${rareArt(i)}<span>${names[i]}</span><b>${cost}</b>`,names[i]+'. '+title+(owned?'':'. '+price(i)+' bodů'),'legend '+(chosen?'selectedPet':owned?'collected':''))
+ }).join('')}</div>`,true)
+}
+function legendCard(i){
+ const [emoji,name,c,tip]=elements[elementOf(i)],owned=data.legends.includes(i),left=balance()-price(i)
+ const choose=owned?btn(`selectPet(${i},true)`,'Vzít s sebou','','primary'):left<0?btn("arenaMenu()","Získat body v aréně"):btn(`buyLegend(${i})`,`Vyměnit ${price(i)} ${icon('star')}`, 'Vyměnit body za legendu','primary')
+ const note=owned?'Tahle legenda je tvoje.':left<0?'Chybí ti '+(-left)+' bodů.':'Máš '+balance()+' bodů. Po výměně ti zbude '+left+'.'
+ popup(names[i],`<div class="prize">${rareArt(i)}<strong style="color:${c}">${emoji} ${name}</strong></div><p>${tip}</p><p>${note}</p><div class="actions">${btn("legendShop()","Zpět")}${choose}</div>`)
+ say(names[i]+'. '+tip+' '+note)
+}
+function buyLegend(i){
+ if(run||!order.includes(i)||data.legends.includes(i)||balance()<price(i))return
+ data.legends.push(i);selectPet(i,true)
+ toast('✦ '+names[i]+' je tvůj! Zbývá '+balance()+' bodů.')
+}
 function pack(){
  return `<h3>Výbava na cestu</h3><div class="choices items">${gear.map(([at,e,t],j)=>data.wins.length>=at?soundBtn(`equip(${j})`,e,t,data.item===j?'on':''):btn(`unlock(${at})`,icon('lock'),`Odemkne se po ${at}. vítězství`)).join('')}</div>
  <p class="hint"><b>${gear[data.item][2]}</b> · ${gear[data.item][3]}</p>`
@@ -257,75 +332,467 @@ function pack(){
 function equip(j){if(data.wins.length<gear[j][0])return;data.item=j;save();album();say(gear[j][2]+'. '+gear[j][3])}
 function unlock(at){const s='Nejdřív dokonči výpravu číslo '+at+'.';toast(s);say(s)}
 function album(){
- popup(`Moje sbírka · ${data.wins.length}/17`,`<div class="actions">${btn('customize()','Upravit hrdinu')}${btn('arenaMenu()',icon('duel')+'Aréna','','primary')}</div>${pack()}
- <p>Doprovází tě ${petName()}. ${trait(data.pet)}</p><div class="collection">
+ popup(`Moje sbírka · ${data.wins.length}/17`,`<div class="actions">${btn('customize()','Upravit hrdinu')}${btn('legendShop()',icon('star')+'Legendy · '+balance(),'','goldBtn')}${btn('arenaMenu()',icon('duel')+'Aréna','','primary')}</div>${pack()}
+ <p>Doprovází tě ${petName()}. ${trait(data.pet)} ${data.rare?elements[elementOf(data.pet)][3]:''}</p><div class="collection">
+ ${data.legends.map(i=>soundBtn(`selectPet(${i},true)`,rareArt(i)+'✦ '+names[i],names[i]+', legenda','collected '+(data.pet===i&&data.rare?'selectedPet':''))).join('')}
  ${soundBtn('selectPet(-1)',hero(data.h)+'Hrdina','Vybrat vlastní postavu',data.pet<0?'collected selectedPet':'collected')}
- ${order.map((i,n)=>soundBtn(`card(${n})`,monster(i,data.wins[n]?'C':'A')+`<span>${names[i]}</span>`+(data.wins[n]?`<b>${icon('star')}${data.wins[n].score}</b>`:icon('lock')),names[i],data.wins[n]?'collected '+(data.pet===i?'selectedPet':''):'missing')).join('')}</div>`,true)
+ ${order.map((i,n)=>soundBtn(`card(${n})`,monster(i,data.wins[n]?'C':'A')+`<span>${names[i]}</span>`+(data.wins[n]?`<b>${icon('star')}${data.wins[n].score}</b>`:icon('lock')),names[i],data.wins[n]?'collected '+(data.pet===i&&!data.rare?'selectedPet':''):'missing')).join('')}</div>`,true)
 }
-function selectPet(i){if(i!==-1&&!data.wins[order.indexOf(i)])return;data.pet=i;save();map();say(petName()+'. Jdeme na to!')}
+function selectPet(i,rare=false){
+ if(rare?!data.legends.includes(i):i!==-1&&!data.wins[order.indexOf(i)])return
+ data.pet=i;data.rare=rare;save();map();say(petName()+'. Jdeme na to!')
+}
 function stats(r){return `<div class="stats"><span><strong>${pic(r.score)}</strong>Body</span><span><strong>${format(r.time)}</strong>Čas</span><span><strong>${r.acc} %</strong>Přesnost</span></div>`}
 function card(n){
  let i=order[n],r=data.wins[n]
  if(!r)return unlock(n+1)
- popup(names[i],`<div class="forms">${['A','B','C'].map((f,j)=>pic(monster(i,f)+['Soupeř','Kouzlo','Kamarád'][j],names[i])).join('')}</div><p>„${jokes[i]}“</p><p>${trait(i)}</p>${stats(r)}<div class="actions">${btn('album()','Sbírka')}${btn(`selectPet(${i})`,'Vybrat bojovníka','','primary')}${btn(`start(${n})`,'Hrát znovu')}</div>`)
+ popup(names[i],`<div class="forms">${['A','B','C'].map((f,j)=>pic(monster(i,f)+['Soupeř','Legenda','Kamarád'][j],names[i])).join('')}</div><p>„${jokes[i]}“</p><p>${trait(i)}</p>${stats(r)}<div class="actions">${btn('album()','Sbírka')}${btn(`selectPet(${i})`,'Vybrat bojovníka','','primary')}${btn(`legendCard(${i})`,'✦ Legenda')}${btn(`start(${n})`,'Hrát znovu')}</div>`)
  say(names[i]+'. '+jokes[i])
 }
 function arenaMenu(){
- popup('Kouzelná aréna',`<div class="ready"><div>${player()}</div><span>${petName()}<br>${gear[data.item][1]} ${gear[data.item][2]}</span>${btn('album()','Změnit')}</div><p>Vyber si soupeře. Za trénink získáš 25 bodů. Karty získáš na mapě.</p>
+ popup('Kouzelná aréna',`<div class="ready"><div>${player()}</div><span>${petName()}<br>${gear[data.item][1]} ${gear[data.item][2]}</span>${btn('album()','Změnit')}</div>${difficultyChoices('arena')}<div class="actions">${btn('legendShop()',icon('star')+'Legendy · '+balance(),'','goldBtn')}</div><p>Vyber si soupeře. Za trénink získáš 25 bodů. Karty získáš na mapě.</p>
  <div class="collection">${order.map((i,n)=>i===data.pet?'':soundBtn(`start(${n},true)`,monster(i,'B')+names[i],names[i],'collected')).join('')}</div>`,true)
  say('Vyber si bubáka. S kým si chceš zakouzlit?')
 }
-function newDuel(n,h){
- const stage=worldOf(n),hp=3+(data.pet>=0&&data.pet%3===1?1:0)
- const max=4+stage+h
- return {k:'duel',life:hp,hp,max,hits:max,power:data.pet>=0&&data.pet%3===0?2:1,guard:data.pet>=0&&data.pet%3===2?1:0,turn:0,ice:0,used:false,turns:pick([['nap','zap','nap','zap','block'],['nap','zap','block','nap','zap'],['nap','zap','zap','nap','block']]),msg:'Praskni kouzelné bubliny.'}
+// Duels use a fixed simulation step. All distances are in arena units.
+const limit=(v,min,max)=>Math.max(min,Math.min(max,v))
+const combatKeys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'hit',KeyJ:'hit',KeyK:'spell',KeyL:'item'}
+const fightersKeys=new Map()
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let frameId,fxBus
+function stopFight(){
+ fightersKeys.clear()
+ if(frameId!=null)cancelAnimationFrame(frameId)
+ frameId=null
 }
-const intent=q=>q.ice?'nap':q.turns[q.turn%q.turns.length]
-const tell=q=>({nap:['💤','Bubák odpočívá. Použij hůlku!'],zap:['⚡','Pozor, letí kouzlo! Zvedni štít.'],block:['🛡️','Bubák se kryje. Nabij si duhu štítem.']})[intent(q)]
+function soundFX(type){
+ if(!data.sound||!fxBus)return
+ const ctx=fxBus,t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain()
+ const [a,b,len,level,wave]={
+  punch:[185,43,.13,.21,'triangle'],smash:[235,30,.21,.23,'triangle'],magic:[355,1210,.22,.07,'sine'],
+  hop:[170,450,.13,.06,'sine'],gem:[660,1520,.17,.075,'sine'],bump:[275,75,.18,.1,'triangle'],whoosh:[430,135,.19,.05,'triangle']
+ }[type]
+ osc.type=wave;osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+len)
+ gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(level,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+len)
+ osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+len+.01)
+}
+function newDuel(n){
+ const d=data.difficulty,m=modes[d],pet=data.pet
+ const actor=(x,dir,max)=>({x,y:0,vy:0,knock:0,dir,life:max,max,hurt:0,inv:0,swing:0,cast:0,walk:0,shield:0,ice:0})
+ const me=actor(200,1,m.life+Number(pet>=0&&pet%3===1)),foe=actor(800,-1,m.hp+worldOf(n)*2)
+ return {k:'duel',phase:'ready',d,m,me,foe,time:0,used:false,hitCD:0,spellCD:0,chain:0,combo:0,
+  elem:data.rare?elementOf(pet):-1,guard:pet>=0&&pet%3===2,power:pet>=0&&pet%3===0?1:0,
+  plan:'roam',timer:1.55,turn:0,pattern:[],style:order[n]%4,stage:worldOf(n),chase:0,
+  bolts:[],particles:[],pickup:null,spawn:3.6,shake:0,freeze:0,aim:null,flash:0}
+}
+function beginFight(){
+ if(!active()||task().k!=='duel'||!['ready','lost'].includes(task().phase))return
+ stopFight();hush()
+ if(data.sound)try{
+  const Audio=window.AudioContext||window.webkitAudioContext
+  if(Audio){fxBus??=new Audio();if(fxBus.state==='suspended')fxBus.resume().catch(()=>{})}
+ }catch{}
+ const q=newDuel(run.n)
+ run.tasks[run.step]=q;q.phase='live';paint();animateFight(q)
+}
 function duelView(q){
- const [e,t]=tell(q),[at,g,name,tip]=gear[data.item]
- let options=[['🪄','Hůlka','Praskne jedna bublina.'],['🛡️','Štít','Odrazí kouzlo a přidá jiskru.'],['🌈','Duha','Za dvě jiskry prasknou tři bubliny.'],[g,name,tip]]
- const row=(size,num,v)=>times(size,i=>`<i class="${i<num?'':'empty'}">${v}</i>`).join('')
- return `<div class="duel"><div class="forecast">${pic(e,t)} ${t}</div>
- <div class="field"><div class="battler">${player()}<b>${petName()} ${q.guard?'🛡️':''}</b><div>${row(q.hp,q.life,'🧡')}</div></div>
- <div class="battler rival">${monster(run.i,'B')}<b>${names[run.i]} ${q.ice?'❄️':''}</b><div>${row(q.max,q.hits,'●')}</div></div></div>
- <div class="moves">${options.map(([ico,text,what],j)=>soundBtn(`cast(${j})`,`<span>${ico}</span>${text}${j===2?`<b>${row(2,q.power,'✦')}</b>`:''}`,text+'. '+what,'spell '+((j===0&&intent(q)==='nap')||(j===1&&intent(q)!=='nap')?'suggest':'')+((j===2&&q.power<2)||(j===3&&q.used)?' spent':''))).join('')}</div></div>`
+ const [at,g,name,tip]=gear[data.item]
+ if(q.phase!=='live'){
+  const retry=q.phase==='lost'
+  return `<div class="lobby"><div class="panel fightIntro">
+  <h2>${retry?'Odveta?':'Kouzelný souboj'}</h2>
+  <div class="lineup"><div>${player()}<b>${petName()}</b></div><strong>VS</strong><div>${monster(run.i,'B')}<b>${names[run.i]}</b></div></div>
+  <div class="miniGuide"><span>🥊 Úder</span><span>🪄 Kouzlo</span><span>⬆ Skok</span></div>
+  ${difficultyChoices('lobby')}
+  <div class="actions">${btn('beginFight()',icon('play')+(retry?'Znovu':'Do boje!'),'','primary')}${circle('readTask(true)','sound','Jak bojovat')}</div>
+  </div></div>`
+ }
+ const hud=(side,title)=>`<div class="status ${side}"><b>${title}</b><strong id="${side}HP"></strong><div><i id="${side}Bar"></i></div></div>`
+ const actor=(id,art)=>`<div class="actor" id="${id}"><div class="sprite">${art}</div></div>`
+ const control=(key,ico,text,hotkey,help=text)=>`<button data-move="${key}" aria-label="${help}" title="${help} (${hotkey})"><span>${ico}</span><b>${text}</b><kbd>${hotkey}</kbd><i></i></button>`
+ return `<div class="fightHUD">${hud('me',petName())}<div id="energy" aria-label="Síla kouzla"></div>${hud('foe',names[run.i])}</div>
+ <div class="ring" id="ring">
+ <div class="runway"></div><div class="shadowSpot" id="foot1"></div><div class="shadowSpot" id="foot2"></div>
+ ${actor('mine',player())}${actor('theirs',monster(run.i,'B'))}
+ <canvas id="sparks" aria-hidden="true"></canvas>
+ <div class="danger" id="danger"></div>
+ </div>
+ <div class="pad">
+ ${control('left','◀','Vlevo','←')}${control('right','▶','Vpravo','→')}${control('jump','⬆','Skok','↑')}
+ ${control('hit','🥊','Úder','J','Doběhni a bouchni')}${control('spell',q.elem<0?'🪄':elements[q.elem][0],'Kouzlo','K')}${control('item',g,'Výbava','L',name+'. '+tip)}
+ </div>`
 }
-function cast(j){
- if(!active()||task().k!=='duel')return
- let q=task(),move=intent(q),hit=0,shield=false,fx=['⭐','🛡️','🌈',gear[data.item][1]][j]
- if(j===2&&q.power<2)return feedback('Nejdřív nabij duhu štítem.')
- if(j===3&&q.used)return feedback('Předmět se dobije v dalším souboji.')
- if(j===0){hit=move==='block'?0:1;q.power++}
- if(j===1){shield=true;q.power++;if(move==='zap')hit=1}
- if(j===2){hit=3;q.power=0}
- if(j===3){
- q.used=true;shield=true
- switch(data.item){
- case 0:q.life+=2;q.power=2;break
- case 1:hit=2;break
- case 2:q.ice=3;break
- case 3:hit=3;break
- case 4:q.guard+=2;q.power++;break
- case 5:hit=4;q.power=2;break
- }}
- q.hits=Math.max(0,q.hits-hit)
- if(move==='zap'&&!shield&&q.hits){if(q.guard)q.guard--;else q.life--}
- q.life=Math.min(q.hp,q.life);q.power=Math.min(2,q.power);q.ice=Math.max(0,q.ice-1);q.turn++
- run.locked=true;hush()
- const field=document.querySelector('.field')
- field.insertAdjacentHTML('beforeend',`<span class="spark ${j===1?'guard':''}">${fx}</span>${move==='zap'?'<span class="spark incoming">⚡</span>':''}`)
+function handleMove(q,key){
+ const a=q.me
+ if(q.phase!=='live'||a.life<=0)return
+ if(key==='jump'&&a.y<=0&&a.vy<=0){
+  a.vy=790;soundFX('hop');burst(q,a.x,8,'#ccfcff',7);return
+ }
+ if(key==='hit'&&!q.hitCD){q.chase=1.5;q.aim=null}
+ if(key==='spell'&&!q.spellCD){
+  const max=q.power===3
+  q.chase=0;q.spellCD=q.elem===2?.86:1.26;a.cast=.28
+  const damage=(max?5:2)+Number(q.elem===1)
+  if(max)q.power=0
+  launch(q,a,'star',damage,max?900:745,max?44:28,max?'#ffeb5d':elements[q.elem]?.[2]||'#5ffaff')
+  a.knock=-a.dir*105;soundFX('magic')
+ }
+ if(key==='item'&&!q.used){
+  q.used=true;q.flash=.42
+  switch(data.item){
+   case 0:a.life=Math.min(a.max,a.life+2);q.power=3;break
+   case 1:for(const b of q.bolts)if(!b.ally){b.ally=true;b.v=-b.v;b.color='#ffdf6e'};hurtEnemy(q,2);break
+   case 2:q.foe.ice=4;break
+   case 3:hurtEnemy(q,3);break
+   case 4:a.shield=6;break
+   case 5:hurtEnemy(q,4);q.power=3;break
+  }
+  burst(q,a.x,70,'#99ffc9',22,gear[data.item][1]);soundFX('gem')
+ }
+}
+function fightLive(){return active()&&!box.open&&task().phase==='live'}
+function holdMove(id,k){
+ if(!fightLive()||fightersKeys.has(id))return
+ fightersKeys.set(id,k);handleMove(task(),k)
+}
+document.addEventListener('keydown',e=>{
+ const k=combatKeys[e.code]
+ if(!k||!fightLive()||e.ctrlKey||e.altKey||e.metaKey)return
+ e.preventDefault();if(!e.repeat)holdMove(e.code,k)
+})
+document.addEventListener('keyup',e=>fightersKeys.delete(e.code))
+for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,e=>fightersKeys.delete(e.pointerId),true)
+document.addEventListener('pointerdown',e=>{
+ if(!fightLive()||e.button!==0)return
+ const btn=e.target.closest('[data-move]'),ring=e.target.closest('#ring')
+ if(btn){
+  e.preventDefault();btn.setPointerCapture?.(e.pointerId)
+  holdMove(e.pointerId,btn.dataset.move)
+ }else if(ring){
+  const bounds=ring.getBoundingClientRect(),x=(e.clientX-bounds.left)/bounds.width*1000,q=task()
+  if(Math.abs(x-q.foe.x)<125)handleMove(q,'hit')
+  else if(Math.abs(x-q.me.x)<90)handleMove(q,'jump')
+  else {q.chase=0;q.aim=limit(x,95,905)}
+ }
+})
+document.addEventListener('click',e=>{
+ if(fightLive()&&e.detail===0){
+  const key=e.target.closest?.('[data-move]')?.dataset.move
+  if(key)handleMove(task(),key)
+ }
+})
+window.addEventListener?.('blur',()=>{if(fightLive())pauseGame()})
+function burst(q,x,y,color,n,text=''){
+ for(let i=0;i<(reduced.matches?3:n);i++){
+  const angle=i*6.283/n,v=rand(110,395)
+  q.particles.push({x,y,vx:Math.cos(angle)*v,vy:Math.sin(angle)*v+65,color,life:.42,size:rand(3,10)})
+ }
+ if(text)q.particles.push({x,y:y+75,vx:0,vy:100,color,text,life:.8,size:32})
+}
+function launch(q,a,type,damage,speed,r,color){
+ const dir=a.dir
+ q.bolts.push({ally:a===q.me,x:a.x+dir*60,y:type==='wave'?24:a.y+72,v:dir*speed,r,type,damage,color,t:0})
+}
+function hurtEnemy(q,damage,heavy=false){
+ const f=q.foe
+ if(f.life<=0)return
+ f.life=Math.max(0,f.life-damage);f.hurt=.23
+ f.knock=(Math.sign(f.x-q.me.x)||1)*(heavy?740:285)
+ if(heavy){
+  if(q.plan!=='leap')f.vy=460
+  if(!q.d&&q.plan==='dash'){q.plan='roam';q.timer=.7}
+ }
+ q.shake=heavy?.23:.12;q.freeze=heavy?.074:.036
+ burst(q,f.x,f.y+80,heavy?'#ffda46':'#e3ffff',heavy?24:12,heavy?'PRÁSK!':'−'+damage)
+ soundFX(heavy?'smash':'punch')
+}
+function hurtPlayer(q){
+ const a=q.me
+ if(a.inv||q.foe.life<=0||!a.life)return
+ const safe=a.shield||q.guard
+ if(!a.shield)q.guard=false
+ a.inv=safe?.63:1.13
+ if(!safe){
+  a.life=Math.max(q.d?0:1,a.life-1)
+  a.hurt=.27;a.knock=(Math.sign(a.x-q.foe.x)||-1)*535;q.shake=.16
+  q.combo=0;soundFX('bump')
+ }
+ burst(q,a.x,a.y+70,safe?'#56faff':'#ffb295',13,safe?'ŠTÍT':'BUM!')
+}
+function stepBot(q,dt){
+ const b=q.foe,p=q.me,m=q.m,dist=Math.abs(b.x-p.x)
+ if(b.ice)return
+ q.timer-=dt
+ if(q.plan==='roam'){
+  // Different monsters favour close combat, long shots, jumps or ground waves.
+  const target=[185,480,350,410][q.style]
+  const direction=dist>target+45?1:dist<target-45?-1:0
+  b.walk=direction*b.dir
+  b.x+=b.walk*dt*(130+36*q.d+q.stage*10)
+  if(q.timer<=0){
+   if(!q.pattern.length){
+    const special=['dash','shot','leap','wave'][q.style]
+    q.pattern=mix(['dash','wave','shot','leap',special])
+    if(q.pattern.at(-1)===q.kind)q.pattern.reverse()
+   }
+   q.turn++;q.kind=q.pattern.pop();q.plan='wind';q.timer=m.warning
+   b.walk=0;q.goal=limit(p.x,95,905)
+  }
+ }else if(q.plan==='wind'&&q.timer<=0){
+  q.plan='roam';q.timer=m.rest
+  if(q.kind==='dash'){
+   q.plan='dash';q.timer=.62;q.rush=b.dir;b.swing=.48;soundFX('whoosh')
+  }else if(q.kind==='leap'){
+   q.plan='leap';b.vy=795;q.from=b.x;q.timer=.76;soundFX('hop')
+  }else{
+   const wave=q.kind==='wave'
+   launch(q,b,q.kind,1,m.speed*(wave?.92:1),wave?34:27,wave?'#ffc65a':'#ff79ef')
+   b.cast=.32;soundFX('whoosh')
+   if(q.d===2&&!wave){q.plan='again';q.timer=.56}
+  }
+ }else if(q.plan==='again'&&q.timer<=0){
+  launch(q,b,'shot',1,m.speed,26,'#ff79ef');b.cast=.28;q.plan='roam';q.timer=m.rest
+ }else if(q.plan==='dash'){
+  b.x+=q.rush*dt*(745+q.d*155)
+  if(dist<145&&p.y<86){hurtPlayer(q);q.timer=0}
+  if(q.timer<=0||b.x<85||b.x>915){q.plan='roam';q.timer=m.rest;b.swing=0}
+ }else if(q.plan==='leap'){
+  b.x=q.from+(q.goal-q.from)*limit(1-q.timer/.76,0,1)
+  if(q.timer<=0){
+   if(Math.abs(b.x-p.x)<166&&p.y<82)hurtPlayer(q)
+   burst(q,b.x,12,'#ffc77a',20);soundFX('smash')
+   q.plan='roam';q.timer=m.rest
+  }
+ }
+}
+function stepFight(q,dt){
+ if(q.phase!=='live')return
+ if(q.freeze>0){q.freeze-=dt;return}
+ const a=q.me,b=q.foe
+ q.time+=dt
+ const tick=(obj,keys)=>{for(const k of keys)obj[k]=Math.max(0,obj[k]-dt)}
+ tick(q,['hitCD','spellCD','chain','chase','shake','flash'])
+ for(const f of [a,b]){
+  tick(f,['shield','ice','inv','hurt','swing','cast'])
+  f.x+=f.knock*dt;f.knock*=Math.exp(-9*dt)
+  if(!f.ice){
+   f.vy-=2060*dt;f.y=Math.max(0,f.y+f.vy*dt)
+   if(!f.y&&f.vy<0)f.vy=0
+  }
+  f.walk=0
+ }
+ const held=new Set(fightersKeys.values())
+ if(held.has('hit')&&!q.chase&&!q.hitCD)handleMove(q,'hit')
+ if(held.has('spell')&&!q.spellCD)handleMove(q,'spell')
+ if(held.has('jump')&&!a.y)handleMove(q,'jump')
+ const direct=Number(held.has('right'))-Number(held.has('left'))
+ if(direct)q.aim=null
+ if(q.aim!=null&&Math.abs(q.aim-a.x)<6)q.aim=null
+ a.walk=direct||(q.aim!=null?Math.sign(q.aim-a.x):0)
+ if(q.chase){
+  const gap=Math.abs(b.x-a.x)
+  a.walk=gap>171?a.dir:0
+  if(gap<=190&&Math.abs(a.y-b.y)<111){
+   q.combo=q.chain?q.combo%3+1:1;q.chain=1.42
+   const big=q.combo===3
+   a.swing=.26;q.hitCD=big?.96:.54;q.chase=0
+   if(b.shield>0){
+    burst(q,b.x,b.y+80,'#8efaff',9,'ŠTÍT')
+    a.knock=-a.dir*1050;q.combo=0;soundFX('whoosh')
+   }else{
+   q.power=Math.min(3,q.power+1)
+   if(q.elem===3&&big)a.life=Math.min(a.max,a.life+1)
+   hurtEnemy(q,big?3:1,big)
+   if(big&&q.d)b.shield=q.d===1?2.45:3.1
+   }
+  }
+ }
+ a.x+=a.walk*dt*(q.chase?745:438)
+ if(b.life>0)stepBot(q,dt)
+ if(Math.abs(a.y-b.y)<75&&Math.abs(a.x-b.x)<138&&q.plan!=='leap'){
+  const spacing=(a.x<=b.x?1:-1)*(138-Math.abs(a.x-b.x))*.5
+  a.x-=spacing;b.x+=spacing
+ }
+ a.x=limit(a.x,93,907);b.x=limit(b.x,93,907)
+ a.dir=a.x<=b.x?1:-1;b.dir=-a.dir
+ q.bolts=q.bolts.filter(s=>{
+  s.t+=dt;s.x+=s.v*dt
+  const to=s.ally?b:a
+  if(Math.abs(s.x-to.x)<56+s.r&&Math.abs(s.y-to.y-65)<53+s.r){
+   if(s.ally){if(b.shield){burst(q,b.x,b.y+80,'#83edff',20);b.shield=0}
+    hurtEnemy(q,s.damage,s.damage>=5);if(q.elem===0)b.ice=Math.max(b.ice,.55)}
+   else hurtPlayer(q)
+   burst(q,s.x,s.y,s.color,14);return false
+  }
+  return s.x>-80&&s.x<1080
+ })
+ if(!q.pickup&&(q.spawn-=dt)<=0){
+  q.pickup={x:a.x<500?rand(555,820):rand(180,445),life:5}
+ }
+ if(q.pickup){
+  if(Math.abs(q.pickup.x-a.x)<83&&a.y<95){
+   q.power=3;burst(q,a.x,80,'#ffd748',20,'SUPER!');soundFX('gem')
+   q.pickup=null;q.spawn=4.5
+  }else if((q.pickup.life-=dt)<=0){q.pickup=null;q.spawn=2}
+ }
+ q.particles=q.particles.filter(p=>{
+  p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.text)p.vy-=595*dt
+  p.life-=dt;return p.life>0
+ })
+ if(!b.life||!a.life)q.phase=b.life?'lost':'won'
+}
+function endFight(q){
+ stopFight()
+ if(q.phase==='lost'){paint();readTask();if(document.hidden)pauseGame();return}
+ run.locked=true
  delay=setTimeout(()=>{
- run.locked=false
- if(q.life<=0){q.life=q.hp;q.power=2;paint();feedback('Chvilka na oddech. Máš zase sílu!');return}
- paint()
- if(!q.hits){if(run.practice)return practiceDone();run.friendly=true;return solved('Kouzlo je pryč!')}
- readTask()
- },680)
+  if(!run||task()!==q)return
+  if(run.practice)return practiceDone()
+  run.friendly=true;solved('Kouzlo je pryč!')
+ },520)
+}
+function animateFight(q){
+ stopFight()
+ const by=id=>document.getElementById(id)
+ const canvas=by('sparks'),ctx=canvas.getContext('2d')
+ const ui={ring:by('ring'),mine:by('mine'),theirs:by('theirs'),foot1:by('foot1'),foot2:by('foot2'),
+  danger:by('danger'),meHP:by('meHP'),foeHP:by('foeHP'),meBar:by('meBar'),foeBar:by('foeBar'),energy:by('energy'),
+  controls:[...game.querySelectorAll('[data-move]')]}
+ let previous,acc=0,width,height
+ function frame(stamp){
+  if(!fightLive()||task()!==q)return
+  acc+=Math.min(.075,Math.max(0,(stamp-(previous??stamp))/1000));previous=stamp
+  while(acc>=1/90&&q.phase==='live'){stepFight(q,1/90);acc-=1/90}
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(w&&h){
+   if(w!==width||h!==height){
+    width=w;height=h
+    const ratio=Math.min(2,window.devicePixelRatio||1)
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
+    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+   }
+   drawFight(q,ctx,ui,w,h)
+  }
+  if(q.phase!=='live'){endFight(q);return}
+  frameId=requestAnimationFrame(frame)
+ }
+ frameId=requestAnimationFrame(frame)
+}
+function drawFight(q,c,ui,w,h){
+ const a=q.me,b=q.foe,time=q.time,quiet=reduced.matches
+ const X=x=>w*x/1000,Y=y=>h*(.8-y/445),r=Math.min(w/860,h/398),unit=Math.max(.56,r)
+ const write=(node,s)=>{if(node.textContent!==s)node.textContent=s}
+ const push=(el,prop,v)=>{if(el.style[prop]!==v)el.style[prop]=v}
+ const wind=q.plan==='wind'&&!b.ice,danger=q.plan==='leap'||wind&&q.kind==='leap'
+ const shake=quiet?0:q.shake*unit
+ ui.ring.style.transform=`translate(${Math.sin(time*135)*shake*21}px,${Math.cos(time*102)*shake*13}px)`
+ write(ui.meHP,'♥'.repeat(a.life)+(a.shield||q.guard?' 🛡':''))
+ write(ui.foeHP,b.life+' / '+b.max)
+ push(ui.meBar,'width',(a.life/a.max*100)+'%')
+ push(ui.foeBar,'width',(b.life/b.max*100)+'%')
+ write(ui.energy,'✦'.repeat(q.power)+'✧'.repeat(3-q.power))
+ write(ui.danger,b.shield?'🛡 Použij kouzlo!':b.ice?'❄ Led!':wind?({dash:'🥊 Výpad!',shot:'☄ Střela!',wave:'〰 Vlna!',leap:'⬇ Pozor!'})[q.kind]:q.plan==='again'?'☄ Ještě jedna!':q.power===3?'✦ Superkouzlo!':q.time<2?'🥊 Drž pěst pro sérii úderů':'')
+ for(const button of ui.controls){
+  const k=button.dataset.move
+  button.classList.toggle('pressed',[...fightersKeys.values()].includes(k))
+  button.classList.toggle('charged',k==='spell'&&q.power===3)
+  const wait=k==='spell'?q.spellCD/(q.elem===2?.86:1.26):k==='hit'?q.hitCD/.96:k==='item'&&q.used?1:0
+  button.lastElementChild.style.transform='scaleY('+wait+')'
+ }
+ c.clearRect(0,0,w,h)
+ function oval(x,y,rx,ry,fill,stroke,sw=2){
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2)
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(stroke){c.lineWidth=sw;c.strokeStyle=stroke;c.stroke()}
+ }
+ function star(x,y,r,color,n=4,spin=0){
+  c.beginPath()
+  for(let i=0;i<2*n;i++){
+   const angle=spin+Math.PI*i/n,size=i%2?r*.42:r
+   c.lineTo(x+Math.cos(angle)*size,y+Math.sin(angle)*size)
+  }
+  c.closePath();c.fillStyle=color;c.fill()
+ }
+ function glow(x,y,r,col){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,col);g.addColorStop(1,col+'00');oval(x,y,r,r,g)
+ }
+ if(danger)oval(X(q.goal),Y(0),X(157),15*unit,'#ffb64355','#ffd776',3)
+ if(wind){
+  const pct=1-q.timer/q.m.warning
+  oval(X(b.x),Y(0),X(115*pct),17*unit,'#ffab4266','#ffce46',3)
+  if(q.kind==='dash'){
+   const tip=X(b.x+b.dir*(220+pct*180))
+   c.beginPath();c.moveTo(X(b.x),Y(0)-8);c.lineTo(tip,Y(0));c.lineTo(X(b.x),Y(0)+8);c.fillStyle='#ffcb59aa';c.fill()
+  }
+ }
+ if(q.pickup){
+  const x=X(q.pickup.x),y=Y(68+8*Math.sin(time*4))
+  glow(x,y,56*unit,'#ffd651');star(x,y,33*unit,'#ffae22',5,-1.57);star(x,y,27*unit,'#fff479',5,-1.57)
+ }
+ function playerArt(f,el,spot,enemy){
+  const x=X(f.x),y=Y(f.y),dir=f.dir
+  const bounce=quiet||f.y?0:f.walk?Math.abs(Math.sin(time*14))*12:Math.sin(time*4+(enemy?1:0))*3
+  const punch=f.swing?Math.max(0,Math.sin(Math.PI*f.swing/(enemy?.48:.26))):0
+  const lean=(quiet?0:(f.hurt?-19:f.cast?-10:enemy&&wind?-12:punch*21)*dir+f.walk*6)
+  el.style.left=f.x/10+'%';el.style.top=(80-f.y/4.45)+'%'
+  el.style.transform=`translate(-50%,calc(-92% - ${bounce*r}px)) rotate(${lean}deg)`
+  el.style.filter=f.ice?'sepia(.7) hue-rotate(135deg) saturate(3)':f.hurt?'brightness(1.7)':!enemy&&f.inv&&Math.sin(time*25)>0?'opacity(.65)':''
+  spot.style.left=f.x/10+'%';spot.style.transform=`translate(-50%,-50%) scale(${1-f.y/400})`
+  if(f.shield||!enemy&&q.guard||f.ice){
+   oval(x,y-78*r,98*r,100*r,'#52dfff25','#affdff',2*unit)
+   if(f.ice)star(x,y-116*r,39*r,'#cafaffcc',6,time)
+   if(f.shield&&enemy){
+    c.fillStyle='#8defff';c.strokeStyle='#1c578f';c.lineWidth=3*unit
+    c.beginPath();c.moveTo(x,y-125*r);c.lineTo(x+31*r,y-110*r);c.lineTo(x+26*r,y-70*r)
+    c.lineTo(x,y-50*r);c.lineTo(x-26*r,y-70*r);c.lineTo(x-31*r,y-110*r);c.closePath()
+    c.fill();c.stroke();star(x,y-91*r,18*r,'#fff')
+   }
+  }
+  if(f.cast)glow(x+dir*X(72),Y(f.y+72),unit*80*f.cast/.28,enemy?'#ef68ff':'#8cffff')
+  if(f.swing||enemy&&q.plan==='dash'){
+   const extent=enemy?1:punch,big=!enemy&&q.combo===3
+   c.save();c.translate(x+dir*X(59+extent*49),Y(f.y+(big?85:63)+extent*13));c.scale(dir*unit,unit)
+   c.rotate(-.16-(big?.46:0))
+   const col=enemy?'#e374ff':big?'#ffcd3c':'#ff7b32'
+   if(big)c.scale(1.27,1.27)
+   for(let j=-1;j<=1;j++){
+    c.strokeStyle='#fff4ae';c.lineWidth=4;c.beginPath();c.moveTo(-72-Math.abs(j)*8,j*12);c.lineTo(-18,j*7);c.stroke()
+   }
+   oval(-18,1,18,18,'#fff1c7','#321340',4)
+   oval(9,-3,27,25,col,'#321340',4);oval(-1,12,16,10,col,'#321340',3)
+   oval(14,-15,10,5,'#fff5');c.restore()
+  }
+ }
+ playerArt(a,ui.mine,ui.foot1,false);playerArt(b,ui.theirs,ui.foot2,true)
+ if(q.flash)oval(X(a.x),Y(a.y+68),X(350*(1-q.flash/.42)),100*unit*(1-q.flash/.42),null,'#b3ffdb',q.flash*12)
+ for(const s of q.bolts){
+  const x=X(s.x),y=Y(s.y),rad=s.r*unit,col=s.color
+  for(let j=7;j>=1;j--){
+   const f=(8-j)/8
+   c.globalAlpha=f*.76;oval(x-Math.sign(s.v)*rad*.53*j,y+Math.sin(time*25-j)*4,rad*f,rad*f*.7,col)
+  }
+  c.globalAlpha=1;glow(x,y,rad*1.95,col)
+  if(s.type==='wave'){
+   for(let j=0;j<3;j++)oval(x-Math.sign(s.v)*rad*j,Y(0)-rad*.64,rad*.66,rad*(1.12-.19*j),col,'#fff1bc',2)
+  }else{
+   star(x,y,rad*1.24,col,s.ally?5:7,s.t*7)
+   star(x,y,rad*.79,'#fff9d8',s.ally?5:7,s.t*7)
+  }
+ }
+ for(const p of q.particles){
+  c.globalAlpha=limit(p.life*4,0,1)
+  if(p.text){
+   const x=limit(X(p.x),54*unit,w-54*unit),y=Math.max(26*unit,Y(p.y))
+   c.font='1000 '+p.size*unit+'px system-ui';c.textAlign='center';c.lineWidth=6*unit
+   c.strokeStyle='#2c104d';c.strokeText(p.text,x,y);c.fillStyle=p.color;c.fillText(p.text,x,y)
+  }else star(X(p.x),Y(p.y),p.size*unit,p.color,4,time*6)
+ }
+ c.globalAlpha=1
 }
 function practiceDone(){
  const i=run.i,n=run.n
- data.practice++;save();map();popup('Vyhráno!',`<div class="prize">${monster(i,'C')}</div><p>${names[i]} ti dává 25 bodů!</p><div class="actions">${btn('arenaMenu()','Další souboj')}${btn('map()','Na mapu','','primary')}</div>`);say('To byla jízda! Máš dvacet pět bodů.')
+ data.practice++;save();map();popup('Vyhráno!',`<div class="prize">${monster(i,'C')}</div><p>${names[i]} ti dává 25 bodů!</p><div class="actions">${btn('arenaMenu()','Další souboj')}${btn('legendShop()',icon('star')+'Legendy · '+balance())}${btn('map()','Na mapu','','primary')}</div>`);say('To byla jízda! Máš dvacet pět bodů.')
 }
 
 
@@ -335,7 +802,7 @@ function elapsed(){return run.total+(run.paused||run.locked||training()?0:perfor
 function training(){let q=task();return q.k==='duel'||q.k==='english'&&q.show}
 function start(n,practice=false){
  if(!practice&&n>data.wins.length)return unlock(n)
- clearTimeout(delay);box.close();hush()
+ stopFight();clearTimeout(delay);box.close();hush()
  world=worldOf(n);scene.className='w'+world
  const list=practice?['duel']:pathFor(n)
  run={n,i:order[n],tasks:list.map(k=>make(k,n,data.hard)),step:0,total:0,start:performance.now(),paused:false,locked:false,miss:0,help:0}
@@ -346,10 +813,10 @@ function start(n,practice=false){
 function readTask(force=false){
  if(!active())return
  let q=task()
- if(q.k==='duel')return say(tell(q)[1],'',force)
+ if(q.k==='duel')return q.phase!=='live'&&say(q.phase==='lost'?'Zkus to znovu. Můžeš si vybrat lehčí souboj.':'Pěstí se rozběhneš a bouchneš. Hůlkou vystřelíš kouzlo. Přeskoč, co na tebe letí! Když se bubák schová za štít, použij kouzlo.','',force)
  if(q.k==='english'){
- let [e,w,en]=q.show?q.deck[q.pos]:q.order[q.test]
- return say(q.show?label(e)+'. Anglicky se řekne':'Kde je',en.toLowerCase(),force)
+ let [e,w,en]=englishCard(q)
+ return say(q.show?label(e)+'. Anglicky se řekne':q.clue?'Najdi obrázek. '+label(e)+'. Anglicky':'Kde je',en.toLowerCase(),force)
  }
  say(q.say||q.msg,'',force)
 }
@@ -359,6 +826,7 @@ function topbar(q){
 }
 function paint(){
  const q=task(),duel=q.k==='duel'
+ if(q.k==='english')hush()
  let body=duel?duelView(q):`<div class="arena">
  <div class="fighter" ${readAttr(petName())}>${player()}<b>${petName()}</b></div>
  <div class="panel quiz"><div class="topic">${titles[q.k]}</div><h2>${q.msg} ${circle('readTask(true)','sound','Zopakovat zadání')}</h2>
@@ -383,11 +851,11 @@ function render(q){
  case 'hunt':return row([pic(q.answer),pic(q.taken.length),'/ ',pic(q.goal)],'sequence')+tiles(q,'hunt grid'+(q.list.length===9?3:4))
  case 'english':{
  if(q.show){
- const [e,w,en]=q.deck[q.pos]
+ const [e,w,en]=englishCard(q)
  return `<div class="lesson">${soundBtn('readTask(true)',`<span>${e}</span><b>${w}</b><strong>${en}</strong>${icon('sound')}`,label(e),'flash',en.toLowerCase())}</div>
  <div class="steps">${q.deck.map((v,i)=>i===q.pos?'●':'○').join(' ')}</div>${btn('learn()',q.pos===q.deck.length-1?'Zkusím to!':'Další slovíčko','','primary')}`
  }
- return `<div class="prompt">${pic(q.order[q.test][2],'',q.order[q.test][2].toLowerCase())}</div>${tiles(q)}${btn('repeatLesson()','Ukázat znovu','','subtle')}`
+ return `<div class="prompt">${pic(englishCard(q)[2],'',englishCard(q)[2].toLowerCase())}</div>${tiles(q)}${btn('repeatLesson()','Ukázat znovu','','subtle')}`
  }
  case 'pairs':return row(q.list.map((x,i)=>{
  let open=q.face.includes(i)||q.taken.includes(i)
@@ -411,7 +879,7 @@ function render(q){
  const board=`<div class="maze ${robot?'robot':''}" style="--cells:${q.size}">${times(q.size**2,i=>{
  let borders=robot?'#573491':[-q.size,1,q.size,-1].map(d=>q.edges[i].includes(i+d)?'transparent':'#ad9ee2').join(' ')
  let playerHere=i===q.at,goal=i===q.size**2-1,rock=robot&&q.blocks.includes(i)
- return `<button aria-label="${playerHere?petName():goal?'hvězda':rock?'kámen':'políčko '+(i+1)}" style="border-color:${borders}" class="${q.trail?.includes(i)?'trail':''} ${q.edges?.[q.at].includes(i)?'open':''}" onclick="${robot?'listen(this)':`act(${i})`}">${playerHere?(data.pet>=0?monster(data.pet,'C'):hero(data.h,true)):goal?icon('star'):rock?'🪨':''}</button>`
+ return `<button aria-label="${playerHere?petName():goal?'hvězda':rock?'kámen':'políčko '+(i+1)}" style="border-color:${borders}" class="${q.trail?.includes(i)?'trail':''} ${q.edges?.[q.at].includes(i)?'open':''}" onclick="${robot?'listen(this)':`act(${i})`}">${playerHere?(player(true)):goal?icon('star'):rock?'🪨':''}</button>`
  }).join('')}</div>`
  if(!robot)return board
  return board+row(q.moves.length?q.moves.map(x=>pic(arrows[x])):['···'],'program')+row([undo(),...arrows.map((x,i)=>soundBtn(`act(${i})`,x,label(x),'direction')),btn('goRobot()',icon('play'),'Spustit cestu','primary confirm')],'control')
@@ -421,10 +889,11 @@ function render(q){
 
 function feedback(s,voice=true){const el=document.querySelector('#feedback');if(el)el.textContent=s;if(voice)say(s)}
 function error(s){let q=task();if(!q.wrong)run.help++;q.wrong=true;run.miss++;feedback(s||q.hint)}
-function hearWord(q){const a=q.order[q.test];q.list=mix(q.deck.map(x=>x[0]));q.answer=a[0];q.msg='Kde je obrázek?'}
+function hearWord(q){q.clue=false;const a=englishCard(q);q.list=mix(q.deck.map(x=>x[0]));q.answer=a[0];q.msg='Kde je obrázek?'}
 function learn(){
  if(!active())return
  let q=task()
+ if(q.k!=='english'||!q.show)return
  if(++q.pos===q.deck.length){q.show=false;hearWord(q);run.start=performance.now()}
  paint();readTask()
 }
@@ -483,7 +952,11 @@ function act(i){
  case 'pay':{let total=q.taken.reduce((a,b)=>a+b,0)+v;if(total>q.goal)return error('Tahle mince je moc velká.');q.taken.push(v);paint();say(label(total));return}
  case 'hunt':if(v!==q.answer)return error('Hledej stejný obrázek jako nahoře.');q.taken.push(i);paint();if(q.taken.length===q.goal)return solved();say(label(q.taken.length));return
  case 'english':if(q.show)return
- if(v!==q.answer){error('To je '+label(v)+'. Poslechni si slovíčka znovu.');run.total=elapsed();q.show=true;q.pos=0;q.msg='Poslechni si slovíčka.';paint();readTask();return}
+ if(v!==q.answer){
+  if(!q.wrong)run.help++
+  q.wrong=true;run.miss++;q.clue=true
+  feedback('Zkus najít '+englishCard(q)[1]+'.',false);readTask();return
+ }
  if(++q.test===q.order.length)return solved()
  hearWord(q);paint();readTask();return
  case 'pairs':
@@ -532,7 +1005,7 @@ function solved(text=''){
 }
 function pauseGame(){
  if(!active())return
- run.total=elapsed();run.paused=true;hush()
+ run.total=elapsed();run.paused=true;stopFight();hush()
  popup('Pauza',`<p>${names[run.i]} · ${titles[task().k]}</p><p>Při návratu na mapu začneš tuto výpravu znovu.</p><div class="actions">${btn('map()','Na mapu')}${btn('closeBox()','Pokračovat','','primary')}</div>`)
 }
 document.addEventListener('keydown',e=>{
@@ -554,4 +1027,3 @@ function finish(){
  say(title+' '+names[i]+'. '+(gift?'Získáváš předmět. '+gift[2]+'.':jokes[i]))
 }
 map()
-
