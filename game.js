@@ -110,7 +110,7 @@ function packStorage(value){
  })
 }
 // Only pre-rendered MP3 files from this site. No API credentials, microphone or player data.
-const releases=[['voices/start.json',335]]
+const releases=[["voices/start.json",335]]
 const plannedClips=releases.reduce((a,p)=>a+p[1],0)
 let publicLoading=false,voiceStatus='',voiceRequest=null,localPack=null
 if(data.usePack===undefined)data.usePack=true
@@ -118,11 +118,13 @@ function mergeVoices(pack,local=false){
  if(local)localPack=pack
  const clips=Object.assign(Object.create(null),voicePack?.clips,pack.clips,localPack?.clips)
  voicePack={format:'bubaci-eleven-v1',clips}
+ speechIndex=null
  updatePackUI()
 }
 async function requestVoices(){
  if(publicLoading||typeof window.fetch!=='function'||!releases.length)return
  publicLoading=true;voiceStatus='Stahuji nahrávky pro hru…';updatePackUI()
+ let loaded=0
  let failed=0
  for(const [url,expected] of releases){
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),90000)
@@ -131,6 +133,8 @@ async function requestVoices(){
    if(!r.ok)throw Error('voice download')
    const pack=checkPack(await r.json())
    if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
+   loaded+=expected
+   voiceStatus='Staženo '+loaded+' / '+plannedClips
    mergeVoices(pack)
   }catch{failed++}finally{clearTimeout(timer)}
  }
@@ -208,7 +212,7 @@ async function playClip(b64,current,next,fallback){
   const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))
   const buffer=await fxBus.decodeAudioData(bytes.buffer)
   if(!current())return
-  if(fxBus.state!=='running')await fxBus.resume()
+  if(fxBus.state!=='running')await Promise.race([fxBus.resume(),new Promise(ok=>setTimeout(ok,800))])
   if(!current())return
   if(fxBus.state!=='running')throw Error('paused')
   const source=fxBus.createBufferSource()
@@ -233,6 +237,51 @@ function hush(){
  if(activeClip){const clip=activeClip;activeClip=null;clip.onended=null;try{clip.stop()}catch{}}
 }
 function englishCard(q){return q.show?q.deck[q.pos]:q.order[q.test]}
+// Reuse whole phrases first. Equations and combinations of words use recorded pieces.
+const czTens=['','','dvacet','třicet','čtyřicet','padesát','šedesát','sedmdesát','osmdesát','devadesát']
+const czHundreds=['','sto','dvě stě','tři sta','čtyři sta','pět set','šest set','sedm set','osm set','devět set']
+function readNumber(n){
+ if(n<21)return nums[n]
+ if(n>=1000000)return String(n).split('').map(v=>nums[v]).join(' ')
+ let word='',left=n
+ if(left>=1000){
+  const i=Math.floor(left/1000)
+  word=(i===1?'tisíc':i<=4?nums[i]+' tisíce':readNumber(i)+' tisíc')+' ';left%=1000
+ }
+ if(left>=100){word+=czHundreds[Math.floor(left/100)]+' ';left%=100}
+ if(left>=21){word+=czTens[Math.floor(left/10)]+' ';left%=10}
+ return (word+(left?nums[left]:'')).trim()
+}
+const cleanSpoken=s=>s.toLowerCase().normalize('NFC').replace(/[.,!?;:“”„…·–✦]+/g,' ').replace(/\s+/g,' ').trim()
+let speechIndex=null
+function voiceParts(text,lang,pack){
+ const whole=[[text,lang]]
+ if(!pack||!text||pack.clips[clipKey(lang,text)]||lang!=='cs')return whole
+ if(speechIndex?.pack!==pack){
+  const keys=new Map()
+  for(const key of Object.keys(pack.clips)){
+   if(!key.startsWith('cs|'))continue
+   const phrase=key.slice(3),alias=cleanSpoken(phrase).replace(/\d+/g,n=>readNumber(+n))
+   if(alias&&(!keys.has(alias)||alias===phrase))keys.set(alias,phrase)
+  }
+  speechIndex={pack,keys}
+ }
+ const clean=cleanSpoken(String(text))
+ const direct=speechIndex.keys.get(clean)
+ if(direct)return [[direct,lang]]
+ const normalized=clean.replace(/\d+/g,n=>readNumber(+n))
+ const words=normalized.split(' '),at=[]
+ at[words.length]=[]
+ for(let i=words.length-1;i>=0;i--){
+  for(let j=words.length;j>i;j--){
+   if(!at[j])continue
+   const key=speechIndex.keys.get(words.slice(i,j).join(' '))
+   if(key&&(!at[i]||at[i].length>at[j].length+1))at[i]=[[key,lang],...at[j]]
+  }
+ }
+ return at[0]||whole
+}
+
 function say(t,en='',force=false){
  if(!force&&!data.sound){hush();return}
  const interrupted=!!(reading||synth?.speaking||synth?.pending)
@@ -240,7 +289,7 @@ function say(t,en='',force=false){
  if(data.usePack)wakeVoice()
  const epoch=voiceEpoch,q=run&&task(),card=q?.k==='english'&&englishCard(q)
  const current=()=>epoch===voiceEpoch&&(!card||run&&task()===q&&englishCard(q)===card)
- const queue=[[t,'cs'],[en,'en']].filter(v=>v[0])
+ let queue=[[t,'cs'],[en,'en']].filter(v=>v[0])
  function next(){
   if(!current())return
   if(!queue.length){reading=false;pendingVoice=null;return}
@@ -274,10 +323,12 @@ function say(t,en='',force=false){
  // Let mobile speech engines clear the cancelled phrase before starting a new card.
  function begin(){
   if(!current())return
+  if(data.usePack&&voicePack)queue=queue.flatMap(([value,lang])=>voiceParts(value,lang,voicePack))
   if(interrupted||card){reading=true;startSpeech=setTimeout(next,85)}
   else next()
  }
- if(data.usePack&&publicLoading&&!voicePack&&voiceRequest){
+ const needAudio=()=>!voicePack||queue.some(([x,l])=>voiceParts(x,l,voicePack).some(([s,lang])=>!voicePack.clips[clipKey(lang,s)]))
+ if(data.usePack&&publicLoading&&voiceRequest&&needAudio()){
   reading=true
   Promise.race([voiceRequest,new Promise(ok=>setTimeout(ok,3200))]).then(begin)
  }else begin()
@@ -323,7 +374,7 @@ function help(){
  popup('Jak hrát?',`<p>${t}</p><p>Stiskni štít včas a odrazíš střelu. Modrá ochrana trvá 1,2 sekundy, další štít můžeš zvednout po 3,2 sekundách.</p><p>Ve sbírce si vyber kamaráda na další cestu. Za hvězdičky si můžeš vybrat svítící legendu. V aréně si vyzkoušej údery a kouzla.</p><p>Každý úkol přinese 100 bodů a dalších 20 za první pokus. Za každé tři sekundy pod minutu a půl získáš bod navíc. Učení slovíček a souboj se do času nepočítají.</p>${btn('closeBox()','Jdeme na to!','','primary')}`);say(t)
 }
 function voiceChoice(lang,title){
- return `<label>${title}<select onchange="data.voices['${lang}']=this.value;save();testVoice('${lang}')"><option value="">Automaticky</option>${voiceList(lang).map(v=>`<option value="${esc(v.name)}" ${data.voices[lang]===v.name?'selected':''}>${esc(v.name)}${v.localService?' · offline':''}</option>`).join('')}</select></label>${circle(`testVoice('${lang}')`,'sound','Poslechnout hlas')}`
+ return `<label>${title}<select onchange="data.voices['${lang}']=this.value;save();testVoice('${lang}')"><option value="">Automaticky</option>${voiceList(lang).map(v=>`<option value="${esc(v.name)}" ${data.voices[lang]===v.name?'selected':''}>${esc(v.name)}${v.localService?' · offline':''}</option>`).join('')}</select></label>${circle(`testVoice('${lang}')`,'sound','Poslechnout hlas').replace('<button ','<button '+readAttr(lang==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdičku?':'',lang==='en'?'Hello! Can you find the little star?':'')+' ')} `
 }
 function testVoice(l){say(l==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdičku?':'',l==='en'?'Hello! Can you find the little star?':'',true)}
 function settings(){
@@ -333,7 +384,7 @@ function settings(){
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.1.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -538,7 +589,7 @@ let binding=null
 function controlsMenu(){
  binding=null;hush()
  popup('Ovládání souboje',`<p class="hint">Vyber akci a stiskni novou klávesu. Obsazené klávesy si vymění místa.</p>
- <div class="keyList">${moves.map(m=>btn(`pickBinding('${m}')`,keyTitles[m]+`<kbd>${hotkey(m)}</kbd>`,keyTitles[m]+' · '+hotkey(m))).join('')}</div>
+ <div class="keyList">${moves.map(m=>btn(`pickBinding('${m}')`,keyTitles[m]+`<kbd>${hotkey(m)}</kbd>`,keyTitles[m]+' · '+hotkey(m)).replace('<button ', '<button '+readAttr(keyTitles[m])+' ')).join('')}</div>
  <p class="hint">Esc pozastaví hru. Změny se ukládají do tohoto zařízení.</p>
  <div class="actions">${btn('resetBindings()','Výchozí klávesy')}${btn(run?.paused?'resumeMenu()':'settings()','Hotovo','','primary')}</div>`)
 }

@@ -49,7 +49,7 @@ Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20
 1. Spusť `node elevenlabs.cjs`. Ukáže počet plánovaných nahrávek a znaků bez volání API.
 2. Vyber v ElevenLabs dva hlasy a místo `ID_CZ` a `ID_EN` použij jejich skutečná ID. Oba další příkazy čerpají kredity. Na zkoušku vytvoř jen šest klipů příkazem `node elevenlabs.cjs --demo ID_CZ ID_EN`.
 3. Přenes soubor `Bubaci-hlasy.json` do zařízení s hrou. V Nastavení zvol Načíst hlasy ElevenLabs a vyzkoušej oba reproduktory i slova HORSE a DOG.
-4. Pro původní sadu slov, čísel a pokynů použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku. Skript zatím pokrývá původní sadu. Nový obsah školy dočasně čte zařízení.
+4. Pro původní sadu slov, čísel a pokynů použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku. Skript zatím pokrývá původní sadu. Obsah, který čeká na namluvení, čte zařízení.
 
 ## Spuštění a aktualizace
 
