@@ -1,4 +1,4 @@
-const cacheName="bubaci-v2.01"
+const cacheName="bubaci-v2.02"
 const pictures='krecak hadak myvalak krokodylak kostlivak zombik pavoucak dinosaurak zralocak meduzak chobotnicak dracak vosak gorilak rybak zabak'.split(' ').flatMap(s=>['A','B','C'].map(p=>'assets/postavy/'+s+'_'+p+'.png'))
 const urls=['./','index.html','manifest.webmanifest','style.css','art.js','game.js','bg.png','lava.png','worlds.png','zelvak.png',...pictures]
 self.addEventListener('install',event=>event.waitUntil((async()=>{

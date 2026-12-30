@@ -199,7 +199,7 @@ function make(k,n,h){
  let lesson=[0,2,5,8,11,14,16].indexOf(n)
  const indices=groups[(lesson+(data.visit[n]||0))%groups.length]
  q.deck=mix(indices.map(j=>words[j])).slice(0,h?4:3);q.show=true;q.msg='Poslechni si slovíčka.';q.order=mix(q.deck);q.test=0;break}
- case 'pairs':q.list=mix(mix([...symbols,...fruits]).slice(0,h?6:3).flatMap(x=>[x,x]));q.face=[];q.msg='Najdi dvojice.';q.say='Otoč dvě kartičky. Kde se schovává stejný obrázek?';break
+ case 'pairs':q.list=mix(mix([...symbols,...fruits.slice(1)]).slice(0,h?6:3).flatMap(x=>[x,x]));q.face=[];q.msg='Najdi dvojice.';q.say='Otoč dvě kartičky. Kde se schovává stejný obrázek?';break
  case 'shadow':{
  q.choices=mix(times(17,i=>i)).slice(0,h?4:3);q.answer=pick(q.choices);q.list=q.choices;q.msg='Čí je to stín?';q.hint='Podívej se na uši, nožky a ocásek.';break}
  case 'initial':q.word=w;choice(w[1][0],Array.from('AEIOUKLMNPSTVRZŽŠ'));q.msg='Čím slovo začíná?';q.say=label(w[0])+'. Slyšíš první písmenko?';q.hint='Hledej písmenko '+label(q.answer)+'.';break
@@ -220,7 +220,7 @@ function make(k,n,h){
  case 'sort':q.seq=mix([...mix(fruits).slice(0,h?4:2),...mix(veggies).slice(0,h?4:2)]);q.list=['🍎','🥕'];q.msg='Ovoce, nebo zelenina?';q.say='Vlevo je košík na ovoce, vpravo na zeleninu. Kam patří '+label(q.seq[0])+'?';break
  case 'mix':q.seq=mix(magic).slice(0,h?4:3);if(h)q.seq.push(pick(magic));q.list=mix(magic);q.msg='Uvař lektvar podle receptu.';q.say='Přidej do kotlíku přísady zleva doprava.';break
  case 'rhythm':q.list=palette;q.seq=times(h?5:3,()=>rand(0,3));q.msg='Zopakuj světýlka.';q.show=true;q.lit=-1;break
- case 'missing':q.list=mix([...fruits,...symbols]).slice(0,h?6:4);q.answer=pick(q.list);q.show=true;q.msg='Zapamatuj si obrázky.';break
+ case 'missing':q.list=mix([...fruits.slice(1),...symbols]).slice(0,h?6:4);q.answer=pick(q.list);q.show=true;q.msg='Zapamatuj si obrázky.';break
  case 'mirror':{
  q.size=h?4:3;q.left=mix(times(q.size*q.size,i=>i)).slice(0,h?6:3);q.seq=q.left.map(i=>i+q.size-1-2*(i%q.size));q.msg='Doplň zrcadlový obrázek.';q.say='Na pravé straně rozsviť stejná okénka jako v zrcadle. Začni u zlaté čáry.';break}
  case 'maze':{
@@ -505,7 +505,7 @@ function act(i){
  q.lit=i;paint();clearTimeout(delay);delay=setTimeout(()=>{if(task()===q){q.lit=-1;paint()}},260);return
  case 'mirror':if(!q.seq.includes(i))return error('Zkus počítat od zlaté čáry.');q.taken.push(i);paint();if(q.taken.length===q.seq.length)return solved();return
  case 'line':case 'order':case 'spell':case 'hop':case 'mix':
- if(v!==q.seq[q.pos]){q.wrong=true;paint();return error('Zkus najít '+label(q.seq[q.pos])+'.')}
+ if(v!==q.seq[q.pos]){paint();return error('Zkus najít '+label(q.seq[q.pos])+'.')}
  if(!['line','mix'].includes(q.k))q.taken.push(i)
  if(++q.pos===q.seq.length)return solved()
  if(q.k==='order')q.msg='A co dál?'
