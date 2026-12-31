@@ -466,3 +466,58 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
 @media(max-width:520px),(pointer:coarse){.miniGuide kbd{display:none}}
 @media(max-height:550px) and (min-aspect-ratio:9/10){.pad{width:min(90%,880px)}.miniGuide kbd{display:none}}
 
+/* Character picker. A portrait selects only an owned form. */
+.quickSelect{display:grid;gap:12px}
+.switchHero,.lessonEntry{border-radius:20px;width:100%;padding:8px 14px;min-height:56px;gap:12px;font-size:17px}
+.switchHero{border-color:#ffe183;display:grid;grid-template-columns:58px 1fr 26px;background:linear-gradient(115deg,#5b33a8,#34205f);text-align:left}
+.switchHero>span:first-child{border-radius:50%;overflow:hidden;width:58px;height:58px;background:radial-gradient(#9978dc,#693aae);border:2px solid #ffdc72}
+.switchHero small{display:block;color:#ffdf77;margin-top:3px;font-size:.88em}
+.switchHero .edit{color:#ffdc72}
+.lessonEntry{border-color:#67eddc;background:linear-gradient(150deg,#256a89,#204576);line-height:1.13}
+.lessonEntry span{white-space:nowrap;font-size:21px}
+.ready+.lessonEntry{max-width:440px;margin:12px auto}
+.roster{max-width:710px;margin:auto}
+.roster h3{margin:22px 0 12px;color:#ffe08b;font-size:clamp(17px,3vw,22px)}
+.roster p{font-size:16px;margin:8px 0 14px}
+.myHero{display:grid;grid-template-columns:min(38%,148px) minmax(0,1fr);align-items:center;text-align:left;gap:clamp(12px,4vw,25px);padding:12px;background:#1f123f99;border-radius:22px}
+.myHero strong,.myHero>div>span{display:block}
+.myHero>div>span{font-size:14px;color:#d4beff}
+.myHero strong{font-size:clamp(16px,4.6vw,24px);margin:3px 0 10px;color:#ffe28d;overflow-wrap:anywhere}
+.myHero>div>button{padding:6px 10px;font-size:15px;border-color:#9673da;border-radius:14px}
+.rosterGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.rosterCard{display:flex;flex-direction:column;position:relative;padding:7px 4px 11px;gap:4px;min-width:0;background:radial-gradient(ellipse at 50% 40%,#5f51a1,#24194b 78%);border:2px solid #ad89f2;border-radius:20px;font-size:16px}
+.rosterCard.shiny{background:radial-gradient(ellipse at 50% 38%,#5b378e,#1b123d 73%);border-color:#ffcd62}
+.rosterCard small{color:#ffdf7b;font-size:.85em}
+.rosterCard[aria-pressed=true]{border-color:#89ffbe;background:radial-gradient(#267e80,#163c56);box-shadow:0 0 0 2px #5effb33b,inset 0 0 14px #61ffba3d}
+.rosterCard .picked{position:absolute;top:3px;right:3px;display:grid;place-items:center;background:#82fda9;color:#132f43;border:2px solid #183148;width:28px;height:28px;border-radius:50%;z-index:1}
+.picked .icon{width:16px;height:16px}
+.portraitArt{display:grid;place-items:center;width:min(94%,120px);aspect-ratio:1}
+.portraitArt .kid{height:100%;width:100%;min-height:0}
+.myHero .portraitArt{max-width:100px}
+@media(max-width:540px){
+ .rosterGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .rosterCard{font-size:clamp(13px,3.8vw,16px)}
+ .myHero{padding:9px}
+ .lessonEntry,.switchHero{font-size:16px;gap:8px;padding:8px 9px}
+ .lessonEntry span{font-size:18px}
+}
+/* Optional one-finger training. Keep the same icons in both orientations. */
+.lessonPad.pad{grid-template-columns:repeat(3,minmax(0,1fr));width:min(91%,60dvh,570px);gap:clamp(10px,2.4vw,22px);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.lessonPad.pad button:nth-child(n){grid-column:auto;flex-direction:column;gap:4px;min-height:76px;height:clamp(90px,14dvh,146px);font-size:clamp(15px,2.5vw,21px);border-radius:24px;padding:6px 0}
+.lessonPad.pad button span{font-size:clamp(36px,6.2dvh,69px)}
+.lessonPad kbd{display:none}
+.lessonPad.pad button[data-move=spell]{background:linear-gradient(#a057dd,#541983);border-color:#ebbbff}
+.lessonPad.pad button:not(.hintMove){filter:saturate(.6) brightness(.77)}
+.lessonPad.pad button.hintMove{border-color:#fff1b1;box-shadow:0 0 0 4px #ffbc20,0 0 26px #ffc439b8,inset 0 0 12px #fff3;transform:translateY(-5px)}
+.lessonPad .hintMove span{animation:lessonHint 1.15s ease-in-out infinite}
+@keyframes lessonHint{50%{transform:translateY(-3px) scale(1.13)}}
+@media(prefers-reduced-motion:reduce){.lessonPad .hintMove span{animation:none}}
+.lessonStars{font-size:clamp(36px,10vw,62px);color:#ffd352;text-shadow:0 4px #914722,0 0 12px #ffe85573;letter-spacing:5px}
+.lessonPrize{width:min(50vw,28dvh,200px);margin:auto}
+.lessonPrize .kid{height:min(50vw,28dvh,200px)}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .lessonPad.pad{width:min(70vw,510px);padding-bottom:max(13px,env(safe-area-inset-bottom))}
+ .lessonPad.pad button:nth-child(n){min-height:60px;height:clamp(60px,17dvh,86px);font-size:15px;flex-direction:row;gap:6px}
+ .lessonPad.pad button span{font-size:32px}
+}
+

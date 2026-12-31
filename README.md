@@ -15,6 +15,16 @@ Na mapě otevři 📚. Vyber předmět a jednu hru, nebo si nech namíchat tři 
 
 Obtížnost úkolů je společná pro školu i výpravy. Výsledky i slovíčka zůstávají na zařízení.
 
+## Jak změnit postavu
+
+Na mapě klepni na svůj obrázek vlevo nahoře nebo otevři **Nastavení → Změnit postavu**. Klepnutím na portrét zvol vlastní postavu, koupenou legendu nebo kamaráda z dokončené výpravy. Zelená fajfka označuje aktivní postavu. Legendu můžeš vybrat i před dokončením její výpravy. Přepínání je zdarma. Volba zůstane uložená v tomto zařízení.
+
+Vlastní postavu změníš přes **Upravit vzhled**. Pokud chceš zase hrát za příšerku, stačí ji vybrat. Vzhled kluka nebo holky zůstane uložený.
+
+## Trénink jedním prstem
+
+V **Nastavení** nebo **Kouzelné aréně** vyber **Trénink jedním prstem**. Poslechni si pokyn a klepni na rozsvícený obrázek. Pěst tě rozběhne k soupeři, hůlka vyšle kouzlo a štít odrazí letící střelu. Střela před tebou počká na dotyk. Trénink nemá časový limit, nic nestojí a nepřidává body ani karty. Po třech hvězdičkách ho můžeš zopakovat nebo se vrátit na mapu.
+
 ## Jak bojovat
 
 Před soubojem vyber obtížnost a stiskni Do boje. Na lehkou obtížnost ti vždy zůstane poslední srdíčko. Obtížnost úkolů nastavíš zvlášť pod ozubeným kolečkem na mapě.
@@ -66,6 +76,8 @@ Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš v
 V kořeni projektu spusť `node tools/test-school.cjs`. Test bez knihoven a síťových požadavků simuluje výpravy, režimy školy, opakování a postup všemi 300 slovíčky na obou obtížnostech. Zkouší také nápovědy a obnovení hlavolamů.
 
 Příkaz `node tools/test-audio.cjs` ověří oba způsoby přehrávání na simulovaném iPhonu, iPadu a počítači, přerušení zvuku a výměnu kartiček. Hlasitost reproduktoru ověř přímo na zařízení.
+
+Příkaz `node tools/test-characters.cjs` zkontroluje výběr postavy, zachování bodů a trénink se všemi podobami bojovníků.
 
 
 

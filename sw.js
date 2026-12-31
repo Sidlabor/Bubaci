@@ -1,11 +1,13 @@
-const cacheName="bubaci-v4.2.1"
+const cacheName="bubaci-v4.3"
 const pictures='krecak hadak myvalak krokodylak kostlivak zombik pavoucak dinosaurak zralocak meduzak chobotnicak dracak vosak gorilak rybak zabak'.split(' ').flatMap(s=>['A','B','C'].map(p=>'assets/postavy/'+s+'_'+p+'.png'))
 const urls=['./','index.html','manifest.webmanifest','style.css','art.js','lexicon.js','school.js','school.css','game.js','bg.png','lava.png','worlds.png','zelvak.png','voices/start.json','voices/school-01.json','voices/school-02.json','voices/school-03.json','voices/school-04.json','voices/school-05.json','voices/school-06.json','voices/school-07.json','voices/school-08.json','voices/school-09.json','voices/school-10.json',...pictures]
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const store=await caches.open(cacheName)
  // The 4.2 voice files are byte-identical. An update only needs to download
  // the new game code if the recordings have already been saved offline.
- const existing=(await caches.keys()).includes('bubaci-v4.2')?await caches.open('bubaci-v4.2'):null
+ const keys=await caches.keys()
+ const old=['bubaci-v4.2.1','bubaci-v4.2'].find(k=>keys.includes(k))
+ const existing=old?await caches.open(old):null
  const pending=urls.slice()
  async function save(){
   while(pending.length){

@@ -43,7 +43,7 @@ function map(){
  line+=Math.abs(x-a)<10?` C${x+19} ${my} ${a+17} ${my} ${a} ${b}`:` C${mx} ${y+4} ${mx} ${b-4} ${a} ${b}`
  }
  game.innerHTML=`<section class="map ${n===5?'five':''}">
- <header>${btn('customize()',`<span class="avatar">${player(true)}</span><span class="hide">${petName()}</span>${icon('edit')}`,'Upravit postavu','profile')}
+ <header>${btn('chooseCharacter()',`<span class="avatar">${player(true)}</span><span class="hide">${petName()}</span>${icon('edit')}`,'Změnit postavu','profile').replace('<button ',`<button ${readAttr('Upravit postavu')} `)}
  ${btn('school()','<span>📚</span><span>Škola</span>','Bubáčí škola a slovníček','schoolEntry')}
  ${btn('legendShop()',icon('star')+points+'<span class="hide"> · Legendy</span>','Legendární příšery za body','pill points')}
  ${circle('toggle()',data.sound?'sound':'mute',data.sound?'Vypnout zvuk':'Zapnout zvuk')}
@@ -61,9 +61,13 @@ function map(){
 }
 portrait.onchange=()=>{if(!run&&!box.open)map()}
 function customize(){draft={...data.h};editor()}
+function saveHero(){
+ data.h={...draft}
+ selectPet(-1)
+}
 function editor(){
  const group=(title,k,arr,labels)=>`<h3>${title}</h3><div class="choices">${arr.map((val,i)=>btn(`draft.${k}=${i};editor()`,labels?`<span style="background:${val}">${draft[k]===i?icon('check'):''}</span>`:val,labels?labels[i]:'',(labels?'swatch ':'')+(draft[k]===i?'on':''))).join('')}</div>`
- popup('Moje postava',`<div class="custom"><div>${hero(draft)}</div><div>${group('Postava','g',['Kluk','Holka'])}${group('Pleť','s',skin,['Světlá','Zlatá','Hnědá','Tmavá'])}${group('Vlasy','f',hair,['Hnědé','Blond','Černé','Zrzavé','Fialové'])}${group('Oblečení','o',['Triko','Šaty','Lacláče'])}${group('Barva','c',colors,['Modrá','Fialová','Červená','Zelená','Oranžová','Růžová'])}</div></div>${btn('data.h=draft;data.pet=-1;data.rare=false;save();map()','Uložit postavu','','primary')}`,true)
+ popup('Moje postava',`<div class="custom"><div>${hero(draft)}</div><div>${group('Postava','g',['Kluk','Holka'])}${group('Pleť','s',skin,['Světlá','Zlatá','Hnědá','Tmavá'])}${group('Vlasy','f',hair,['Hnědé','Blond','Černé','Zrzavé','Fialové'])}${group('Oblečení','o',['Triko','Šaty','Lacláče'])}${group('Barva','c',colors,['Modrá','Fialová','Červená','Zelená','Oranžová','Růžová'])}</div></div><div class="actions">${btn('chooseCharacter()','Zpět')}${btn('saveHero()','Uložit a hrát','','primary')}</div>`,true)
 }
 
 
@@ -582,14 +586,17 @@ function voiceChoice(lang,title){
 }
 function testVoice(l){say(l==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdičku?':'',l==='en'?'Hello! Can you find the little star?':'',true)}
 function settings(){
- popup('Nastavení',`<div id="soundTest">${soundPanel()}</div>
+ popup('Nastavení',`<div class="quickSelect">
+ <button class="switchHero" onclick="chooseCharacter('settings')" ${readAttr('Upravit postavu')}><span>${player(true)}</span><span>Změnit postavu<small>${petName()}</small></span>${icon('edit')}</button>
+ ${lessonButton()}</div>
+ <div id="soundTest">${soundPanel()}</div>
  <h3>Obtížnost úkolů</h3><div class="choices">${['Lehčí · 5–6 let','Těžší · 7–8 let'].map((a,i)=>btn(`data.hard=${i};save();settings()`,a,'',data.hard===i?'on':'')).join('')}</div>
  <h3>Obtížnost soubojů</h3>${difficultyChoices('settings')}
  <div class="actions">${btn('controlsMenu()','⌨ Ovládání souboje')}</div>
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.2.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.3</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -685,7 +692,7 @@ function make(k,n,h){
  q.size=h?4:3;q.at=0;q.goal=q.size**2-1;q.list=arrows;q.moves=[]
  let road=[0];for(let d of mix([...Array(q.size-1).fill(1),...Array(q.size-1).fill(q.size)]))road.push(road.at(-1)+d)
  q.blocks=times(q.goal,i=>i).filter(i=>!road.includes(i)&&pick([1,1,0]));q.msg='Naprogramuj cestu.';q.say='Šipkami naplánuj cestu ke hvězdě. Vyhni se kamenům. Pak stiskni zelené tlačítko.';break}
- case 'duel':return newDuel(n,h)
+ case 'duel':return newDuel(n)
  }
  return q
 }
@@ -712,6 +719,35 @@ const rareArt=i=>monster(i,'B').replace('monster phaseB', 'monster phaseB lumino
 const petName=()=>data.pet>=0?(data.rare?'✦ ':'')+names[data.pet]:(data.h.g?'Hrdinka':'Hrdina')
 const player=(head=false)=>data.pet<0?hero(data.h,head):data.rare?rareArt(data.pet):monster(data.pet,'C')
 const trait=i=>i<0?'':(['Začíná s jiskrou navíc.','Má jedno srdíčko navíc.','Odrazí první zásah i bez štítu.'])[i%3]
+function chooseCharacter(from='map'){
+ if(run)return
+ hush()
+ const arena=from==='arena'
+ const back=arena?'arenaMenu()':from==='settings'?'settings()':'closeBox()'
+ const cardFor=(i,rare=false)=>{
+  const active=data.pet===i&&data.rare===rare
+  const title=i<0?(data.h.g?'Hrdinka':'Hrdina'):names[i]
+  const art=i<0?hero(data.h):rare?rareArt(i):monster(i,'C')
+  const label=title+(rare?', legenda':'')
+  const [symbol,power]=rare?elements[elementOf(i)]:[]
+  return `<button class="rosterCard ${rare?'shiny':''}" aria-pressed="${active}" aria-label="${label}" ${readAttr(label)} onclick="selectPet(${i},${rare},${arena})">
+   ${active?`<span class="picked">${icon('check')}</span>`:''}
+   <span class="portraitArt">${art}</span><b>${title}</b>${rare?`<small>${symbol} ${power}</small>`:''}</button>`
+ }
+ const legends=order.filter(i=>data.legends.includes(i))
+ const friends=order.filter((i,n)=>data.wins[n])
+ popup('Změnit postavu',`<div class="roster">
+  <div class="myHero">${cardFor(-1)}<div>
+  <span>Hraješ za</span><strong>${petName()}</strong>
+  ${btn('customize()',icon('edit')+' Upravit vzhled','Upravit postavu')}</div></div>
+  <h3>✦ Koupené legendy</h3>
+  ${legends.length?`<div class="rosterGrid">${legends.map(i=>cardFor(i,true)).join('')}</div>`:
+   `<p>Za hvězdičky si můžeš vybrat první legendu.</p>${btn('legendShop()',icon('star')+' Vybrat legendu','','goldBtn')}`}
+  <h3>Kamarádi z výprav</h3>
+  ${friends.length?`<div class="rosterGrid">${friends.map(i=>cardFor(i)).join('')}</div>`:'<p>Dokonči výpravu a přibude ti kamarád.</p>'}
+  <div class="actions">${btn(back,'Zpět')}${legends.length?btn('legendShop()',icon('star')+' Další legendy','','goldBtn'):''}</div></div>`,true)
+ if(legends.length||friends.length)say('Vyber si bubáka. S kým si chceš zakouzlit?')
+}
 const modes=[
  {name:'Lehká',note:'Pomalý soupeř. Poslední srdíčko ti zůstane.',life:5,speed:295,warning:1.35,rest:1.75,hp:14},
  {name:'Střední',note:'Štít prorazíš kouzlem. Přeskoč soupeřovy útoky.',life:5,speed:400,warning:.92,rest:1.18,hp:18},
@@ -758,12 +794,15 @@ function album(){
  popup(`Moje sbírka · ${data.wins.length}/17`,`<div class="actions">${btn('customize()','Upravit hrdinu')}${btn('legendShop()',icon('star')+'Legendy · '+balance(),'','goldBtn')}${btn('arenaMenu()',icon('duel')+'Aréna','','primary')}</div>${pack()}
  <p>Doprovází tě ${petName()}. ${trait(data.pet)} ${data.rare?elements[elementOf(data.pet)][3]:''}</p><div class="collection">
  ${data.legends.map(i=>soundBtn(`selectPet(${i},true)`,rareArt(i)+'✦ '+names[i],names[i]+', legenda','collected '+(data.pet===i&&data.rare?'selectedPet':''))).join('')}
- ${soundBtn('selectPet(-1)',hero(data.h)+'Hrdina','Vybrat vlastní postavu',data.pet<0?'collected selectedPet':'collected')}
+ ${soundBtn('selectPet(-1)',hero(data.h)+(data.h.g?'Hrdinka':'Hrdina'),'Vybrat vlastní postavu',data.pet<0?'collected selectedPet':'collected')}
  ${order.map((i,n)=>soundBtn(`card(${n})`,monster(i,data.wins[n]?'C':'A')+`<span>${names[i]}</span>`+(data.wins[n]?`<b>${icon('star')}${data.wins[n].score}</b>`:icon('lock')),names[i],data.wins[n]?'collected '+(data.pet===i&&!data.rare?'selectedPet':''):'missing')).join('')}</div>`,true)
 }
-function selectPet(i,rare=false){
+function selectPet(i,rare=false,arena=false){
+ if(run||!Number.isInteger(i)||i< -1||i>=names.length)return
  if(rare?!data.legends.includes(i):i!==-1&&!data.wins[order.indexOf(i)])return
- data.pet=i;data.rare=rare;save();map();say(petName()+'. Jdeme na to!')
+ data.pet=i;data.rare=rare;save();map()
+ if(arena)arenaMenu()
+ else say(petName()+'. Jdeme na to!')
 }
 function stats(r){return `<div class="stats"><span><strong>${pic(r.score)}</strong>Body</span><span><strong>${format(r.time)}</strong>Čas</span><span><strong>${r.acc} %</strong>Přesnost</span></div>`}
 function card(n){
@@ -773,9 +812,60 @@ function card(n){
  say(names[i]+'. '+jokes[i])
 }
 function arenaMenu(){
- popup('Kouzelná aréna',`<div class="ready"><div>${player()}</div><span>${petName()}<br>${gear[data.item][1]} ${gear[data.item][2]}</span>${btn('album()','Změnit')}</div>${difficultyChoices('arena')}<div class="actions">${btn('legendShop()',icon('star')+'Legendy · '+balance(),'','goldBtn')}</div><p>Vyber si soupeře. Za trénink získáš 25 bodů. Karty získáš na mapě.</p>
+ popup('Kouzelná aréna',`<div class="ready"><div>${player()}</div><span>${petName()}<br>${gear[data.item][1]} ${gear[data.item][2]}</span>${btn("chooseCharacter('arena')",'Změnit')}</div>${lessonButton()}${difficultyChoices('arena')}<div class="actions">${btn('legendShop()',icon('star')+'Legendy · '+balance(),'','goldBtn')}</div><p>Vyber si soupeře. Za běžný souboj v aréně získáš 25 bodů. Karty získáš na mapě.</p>
  <div class="collection">${order.map((i,n)=>i===data.pet?'':soundBtn(`start(${n},true)`,monster(i,'B')+names[i],names[i],'collected')).join('')}</div>`,true)
  say('Vyber si bubáka. S kým si chceš zakouzlit?')
+}
+// A short, untimed preview. It uses the arena's real movement, projectiles
+// and hit detection without changing progress, equipment, difficulty or points.
+const lessonMoves=['hit','spell','shield']
+const lessonIcons={hit:'🥊',spell:'🪄',shield:'🛡️'}
+function lessonButton(){
+ return `<button class="lessonEntry" onclick="startTouchLesson()" ${readAttr('Úder. Kouzlo. Štít.')}><span aria-hidden="true">🥊 🪄 🛡️</span>Trénink jedním prstem</button>`
+}
+function startTouchLesson(){
+ if(run)return
+ stopFight();hush();clearTimeout(delay);box.close()
+ const n=data.pet===order[0]?1:0
+ const q=newDuel(n,0)
+ q.phase='live';q.lesson={step:0,busy:false,wait:0}
+ q.foe.max=q.foe.life=5+Number(q.elem===1)
+ q.spawn=Infinity
+ run={n,i:order[n],tasks:[q],step:0,practice:true,total:0,start:performance.now(),paused:false,locked:false,miss:0,help:0}
+ paint();animateFight(q);lessonPrompt(q)
+}
+function lessonPrompt(q){
+ const t=q.lesson
+ if(!t.busy)say(keyTitles[lessonMoves[t.step]])
+}
+function lessonTarget(q){
+ const t=q.lesson
+ return t&&!t.busy?lessonMoves[t.step]:null
+}
+function stepLesson(q,dt){
+ const t=q.lesson,f=q.foe
+ if(t.step===1)f.x=Math.min(810,f.x+dt*420)
+ if(t.step===2&&f.life&&t.busy){
+  // Give the child a full parry, even if they noticed the cue early.
+  q.parry=1;q.me.shield=1
+ }
+ if(!t.busy||t.step===2)return
+ if((t.step===0&&f.life===f.max)||(t.step===1&&f.life>2))return
+ t.wait+=dt
+ if(t.wait<.68)return
+ t.step++;t.wait=0;t.busy=false
+ if(t.step===2){
+  f.cast=.32
+  launch(q,f,'shot',1,235,26,'#ff79ef')
+ }
+ lessonPrompt(q)
+}
+function finishTouchLesson(){
+ map()
+ popup('Skvělá práce!',`<div class="lessonPrize">${player()}</div>
+  <div class="lessonStars">★★★</div>
+  <div class="actions">${soundBtn('startTouchLesson()','↻ Znovu','Hrát znovu','')}${btn('map()','Na mapu','','primary')}</div>`)
+ say('Skvělá práce!')
 }
 // Duels use a fixed simulation step. All distances are in arena units.
 const limit=(v,min,max)=>Math.max(min,Math.min(max,v))
@@ -875,8 +965,8 @@ function soundFX(type){
  if(mediaMode())native(()=>web(blocked))
  else web(()=>native(blocked))
 }
-function newDuel(n){
- const d=data.difficulty,m=modes[d],pet=data.pet
+function newDuel(n,d=data.difficulty){
+ const m=modes[d],pet=data.pet
  const actor=(x,dir,max)=>({x,y:0,vy:0,knock:0,dir,life:max,max,hurt:0,inv:0,swing:0,cast:0,walk:0,shield:0,ice:0})
  const me=actor(200,1,m.life+Number(pet>=0&&pet%3===1)),foe=actor(800,-1,m.hp+worldOf(n)*2)
  return {k:'duel',phase:'ready',d,m,me,foe,time:0,used:false,hitCD:0,spellCD:0,shieldCD:0,parry:0,chain:0,combo:0,
@@ -913,14 +1003,22 @@ function duelView(q){
  <canvas id="sparks" aria-hidden="true"></canvas>
  <div class="danger" id="danger"></div>
  </div>
- <div class="pad">
+ ${q.lesson?`<div class="pad lessonPad">${lessonMoves.map(k=>control(k,lessonIcons[k])).join('')}</div>`:`<div class="pad">
  ${control('left','◀')}${control('right','▶')}${control('jump','⬆')}
  ${control('shield','🛡️','Štít. Zachyť útok a odraz střelu.')}${control('spell',q.elem<0?'🪄':elements[q.elem][0])}${control('hit','🥊','Doběhni a bouchni')}${control('item',g,name+'. '+tip)}
- </div>`
+ </div>`}`
 }
 function handleMove(q,key){
  const a=q.me
  if(q.phase!=='live'||a.life<=0)return
+ if(q.lesson){
+  if(key!==lessonTarget(q)){
+   if(!q.lesson.busy&&!reading)lessonPrompt(q)
+   return
+  }
+  q.lesson.busy=true
+  hush()
+ }
  if(key==='jump'&&a.y<=0&&a.vy<=0){
   a.vy=790;soundFX('hop');burst(q,a.x,8,'#ccfcff',7);return
  }
@@ -997,7 +1095,7 @@ document.addEventListener('pointerdown',e=>{
  if(btn){
   e.preventDefault();btn.setPointerCapture?.(e.pointerId)
   holdMove(e.pointerId,btn.dataset.move)
- }else if(ring){
+ }else if(ring&&!task().lesson){
   const bounds=ring.getBoundingClientRect(),x=(e.clientX-bounds.left)/bounds.width*1000,q=task()
   if(Math.abs(x-q.foe.x)<125)handleMove(q,'hit')
   else if(Math.abs(x-q.me.x)<90)handleMove(q,'jump')
@@ -1110,7 +1208,7 @@ function stepFight(q,dt){
   }
   f.walk=0
  }
- const held=new Set(fightersKeys.values())
+ const held=q.lesson?new Set():new Set(fightersKeys.values())
  if(held.has('hit')&&!q.chase&&!q.hitCD)handleMove(q,'hit')
  if(held.has('spell')&&!q.spellCD)handleMove(q,'spell')
  if(held.has('jump')&&!a.y)handleMove(q,'jump')
@@ -1137,7 +1235,8 @@ function stepFight(q,dt){
   }
  }
  a.x+=a.walk*dt*(q.chase?745:438)
- if(b.life>0)stepBot(q,dt)
+ if(q.lesson)stepLesson(q,dt)
+ else if(b.life>0)stepBot(q,dt)
  if(Math.abs(a.y-b.y)<75&&Math.abs(a.x-b.x)<138&&q.plan!=='leap'){
   const spacing=(a.x<=b.x?1:-1)*(138-Math.abs(a.x-b.x))*.5
   a.x-=spacing;b.x+=spacing
@@ -1145,6 +1244,7 @@ function stepFight(q,dt){
  a.x=limit(a.x,93,907);b.x=limit(b.x,93,907)
  a.dir=a.x<=b.x?1:-1;b.dir=-a.dir
  q.bolts=q.bolts.filter(s=>{
+  if(q.lesson&&!s.ally&&!q.lesson.busy&&Math.abs(s.x-a.x)<145)return true
   s.t+=dt;s.x+=s.v*dt
   const to=s.ally?b:a
   if(Math.abs(s.x-to.x)<56+s.r&&Math.abs(s.y-to.y-65)<53+s.r){
@@ -1180,6 +1280,7 @@ function endFight(q){
  run.locked=true
  delay=setTimeout(()=>{
   if(!run||task()!==q)return
+  if(q.lesson)return finishTouchLesson()
   if(run.practice)return practiceDone()
   run.friendly=true;solved('Kouzlo je pryč!')
  },520)
@@ -1224,10 +1325,18 @@ function drawFight(q,c,ui,w,h){
  write(ui.foeHP,b.life+' / '+b.max)
  push(ui.meBar,'width',(a.life/a.max*100)+'%')
  push(ui.foeBar,'width',(b.life/b.max*100)+'%')
- write(ui.energy,'✦'.repeat(q.power)+'✧'.repeat(3-q.power))
- write(ui.danger,b.shield?'🛡 Použij kouzlo!':b.ice?'❄ Led!':wind?({dash:'🥊 Výpad!',shot:'☄ Střela!',wave:'〰 Vlna!',leap:'⬇ Pozor!'})[q.kind]:q.plan==='again'?'☄ Ještě jedna!':q.power===3?'✦ Superkouzlo!':q.time<2?'🥊 Drž pěst pro sérii úderů':'')
+ const cue=lessonTarget(q)
+ if(q.lesson){
+  const stars=q.phase==='won'?3:q.lesson.step
+  write(ui.energy,'★'.repeat(stars)+'☆'.repeat(3-stars))
+  write(ui.danger,cue?lessonIcons[cue]+' '+keyTitles[cue]:q.phase==='won'?'★★★':'')
+ }else{
+  write(ui.energy,'✦'.repeat(q.power)+'✧'.repeat(3-q.power))
+  write(ui.danger,b.shield?'🛡 Použij kouzlo!':b.ice?'❄ Led!':wind?({dash:'🥊 Výpad!',shot:'☄ Střela!',wave:'〰 Vlna!',leap:'⬇ Pozor!'})[q.kind]:q.plan==='again'?'☄ Ještě jedna!':q.power===3?'✦ Superkouzlo!':q.time<2?'🥊 Drž pěst pro sérii úderů':'')
+ }
  for(const button of ui.controls){
   const k=button.dataset.move
+  if(q.lesson)button.classList.toggle('hintMove',k===cue)
   button.classList.toggle('pressed',[...fightersKeys.values()].includes(k))
   button.classList.toggle('charged',k==='spell'&&q.power===3)
   button.classList.toggle('guarding',k==='shield'&&a.shield>0)
@@ -1348,12 +1457,14 @@ function start(n,practice=false){
 function readTask(force=false){
  if(!active())return
  let q=task()
+ if(q.lesson)return lessonPrompt(q)
  if(q.k==='duel')return q.phase!=='live'&&say(q.phase==='lost'?'Zkus to znovu. Můžeš si vybrat lehčí souboj.':'Pěstí se rozběhneš a bouchneš. Hůlkou vystřelíš kouzlo. Štítem se na chvilku ochráníš. Když ho zvedneš těsně před zásahem, střela se odrazí!','',force)
  if(q.k==='english')return speakEN(q,force)
  if(q.k==='phrase'||q.k==='talk')return sayPhrase(q,force)
  say(q.say||q.msg,'',force)
 }
 function topbar(q){
+ if(q.lesson)return `<header>${circle('pauseGame()','pause','Pozastavit')}<div class="journey">Trénink jedním prstem</div>${circle('toggle()',data.sound?'sound':'mute',data.sound?'Ztlumit':'Zapnout předčítání')}</header>`
  const route=run.tasks.map((t,i)=>`<i class="${i<run.step?'hit':i===run.step?'present':''}">${i<run.step?'✓':t.k==='duel'?'✦':''}</i>`).join('')
  return `<header>${circle('pauseGame()','pause','Pozastavit')}<div class="journey"><b>${run.study?courses[run.study.s][0]:run.practice?'Kouzelná aréna':routes[run.n][0]}</b>${run.practice?'':`<div class="meter">${route}</div>`}</div>${circle('toggle()',data.sound?'sound':'mute',data.sound?'Ztlumit':'Zapnout předčítání')}</header>`
 }
@@ -1519,6 +1630,7 @@ function pauseGame(){
 }
 function resumeMenu(){
  if(!run?.paused)return
+ if(task().lesson)return popup('Pauza',`<div class="actions">${btn('closeBox()','Pokračovat','','primary')}${btn('map()','Na mapu')}</div>`)
  if(run.study)return popup('Pauza',`<div class="actions">${btn('closeBox()','Pokračovat','','primary')}${btn('map();school()','Škola')}${btn('map()','Na mapu')}</div>`)
  const combat=task().k==='duel'
  popup('Pauza',`<p>${names[run.i]} · ${titles[task().k]}</p>
