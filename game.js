@@ -110,7 +110,7 @@ function packStorage(value){
  })
 }
 // Only pre-rendered MP3 files from this site. No API credentials, microphone or player data.
-const releases=[["voices/start.json",335]]
+const releases=[["voices/start.json",335],["voices/school-01.json",180],["voices/school-02.json",180],["voices/school-03.json",180],["voices/school-04.json",180],["voices/school-05.json",180],["voices/school-06.json",180],["voices/school-07.json",180],["voices/school-08.json",180],["voices/school-09.json",180],["voices/school-10.json",105]]
 const plannedClips=releases.reduce((a,p)=>a+p[1],0)
 let publicLoading=false,voiceStatus='',voiceRequest=null,localPack=null
 if(data.usePack===undefined)data.usePack=true
@@ -126,23 +126,28 @@ async function requestVoices(){
  publicLoading=true;voiceStatus='Stahuji nahrávky pro hru…';updatePackUI()
  let loaded=0
  let failed=0
- for(const [url,expected] of releases){
-  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),90000)
-  try{
-   const r=await window.fetch(url,{signal:abort.signal,credentials:'omit'})
-   if(!r.ok)throw Error('voice download')
-   const pack=checkPack(await r.json())
-   if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
-   loaded+=expected
-   voiceStatus='Staženo '+loaded+' / '+plannedClips
-   mergeVoices(pack)
-  }catch{failed++}finally{clearTimeout(timer)}
+ const pending=releases.slice()
+ async function fetchNext(){
+  while(pending.length){
+   const [url,expected]=pending.shift()
+   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),90000)
+   try{
+    const r=await window.fetch(url,{signal:abort.signal,credentials:'omit',cache:'force-cache'})
+    if(!r.ok)throw Error('voice download')
+    const pack=checkPack(await r.json())
+    if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
+    loaded+=expected
+    voiceStatus='Staženo '+loaded+' / '+plannedClips
+    mergeVoices(pack)
+   }catch{failed++}finally{clearTimeout(timer)}
+  }
  }
+ await Promise.all(Array.from({length:Math.min(3,releases.length)},fetchNext))
  publicLoading=false
  voiceStatus=failed?'Část nahrávek chybí. Připoj se k internetu a zkus to znovu.':''
  updatePackUI()
 }
-function getVoicesAgain(){voiceRequest=requestVoices()}
+function getVoicesAgain(){if(!publicLoading)voiceRequest=requestVoices()}
 if(data.hasVoicePack&&window.indexedDB){
  const rev=packRev
  packStorage().then(p=>{
@@ -156,17 +161,20 @@ function voicePreview(){
  ${row("testVoice('en')",'🇬🇧','Hello!')}
  ${row("sampleWord('HORSE')",'🐴','Horse')}
  ${row("sampleWord('DOG')",'🐶','Dog')}
+ ${row("sampleWord('GIRAFFE')",'🦒','Giraffe')}
+ ${row("say('32','',true)",'🔢','32')}
  </div></div>`
 }
 function sampleWord(name){
- const word=words.find(w=>w[2]===name)
- if(word)say(label(word[0])+'. Anglicky se řekne',word[2].toLowerCase(),true)
+ const word=wordById.get(name.toLowerCase())
+ if(word)say(word.cs+'. Anglicky se řekne',word.id,true)
 }
 
 function packUI(){
  const count=voicePack?Object.keys(voicePack.clips).length:0
+ const full=count>=2060&&data.usePack
  const status=!data.usePack?'Hlas zařízení':count?'ElevenLabs · '+count+' nahrávek':publicLoading?'Načítám ElevenLabs':'Hlas zařízení'
- return `<p class="hint">${status}. ${voiceStatus||'Chybějící věty přečte zařízení.'}</p>
+ return `<p class="hint">${status}. ${voiceStatus||(full?'Český i anglický hlas jsou připravené.':data.usePack?'Chybějící věty přečte zařízení.':'Nahrávky zapneš tlačítkem níže.')}</p>
  ${data.usePack&&count?voicePreview():''}
  <div class="actions">${count?btn('switchNarration()',data.usePack?'Použít hlas zařízení':'Zapnout ElevenLabs'):''}
  ${!publicLoading&&voiceStatus?btn('getVoicesAgain()','Zkusit stáhnout znovu'):''}
@@ -206,7 +214,7 @@ function wakeVoice(){
   if(fxBus.state!=='running')fxBus.resume().catch(()=>{})
  }catch{}
 }
-for(const name of ['click','pointerup','keydown'])document.addEventListener(name,wakeVoice,true)
+for(const name of ['click','pointerdown','pointerup','keydown'])document.addEventListener(name,wakeVoice,true)
 async function playClip(b64,current,next,fallback){
  try{
   const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))
@@ -329,8 +337,15 @@ function say(t,en='',force=false){
  }
  const needAudio=()=>!voicePack||queue.some(([x,l])=>voiceParts(x,l,voicePack).some(([s,lang])=>!voicePack.clips[clipKey(lang,s)]))
  if(data.usePack&&publicLoading&&voiceRequest&&needAudio()){
+  // Wait only for this card's recordings. Never start a stale or unrelated card.
   reading=true
-  Promise.race([voiceRequest,new Promise(ok=>setTimeout(ok,3200))]).then(begin)
+  let tries=0
+  function ready(){
+   if(!current())return
+   if(!publicLoading||!needAudio()||++tries>=150)return begin()
+   startSpeech=setTimeout(ready,100)
+  }
+  ready()
  }else begin()
 }
 synth?.getVoices()
@@ -384,7 +399,7 @@ function settings(){
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.1.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.2</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -1316,4 +1331,5 @@ map()
 
 
 getVoicesAgain()
+
 

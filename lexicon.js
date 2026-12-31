@@ -351,11 +351,12 @@ function refreshBook(){
  document.getElementById('bookInfo').textContent='Klepni na kartičku pro poslech. '+lexicon.filter(learned).length+' z 300 slov už umíš.'
  document.getElementById('bookList').innerHTML=groups[bookFilter].map(w=>{
   const id=lexicon.indexOf(w)
-  return btn(`speakWord(${id})`,`<span class="bookPic">${glyph(w)}</span><strong>${w.en}</strong><span>${w.cs}</span><small>${learned(w)?'✓':toReview(w)?'↻':seen(w)?'●':''}</small>${icon('sound')}`,w.cs+', '+w.en,learned(w)?'mastered':'')
+  return btn(`speakWord(${id})`,`<span class="bookPic">${glyph(w)}</span><strong>${w.en}</strong><span>${w.cs}</span><small>${learned(w)?'✓':toReview(w)?'↻':seen(w)?'●':''}</small>${icon('sound')}`,w.cs+', '+w.en,learned(w)?'mastered':'').replace('<button ','<button '+readAttr(w.cs+'. Anglicky se řekne',w.id)+' ')
  }).join('')||'<p>Žádné kartičky v tomto výběru.</p>'
 }
 function speakWord(i){
  const w=lexicon[i]
  if(w){wordProgress(w).seen=true;save();say(w.cs+'. Anglicky se řekne',w.id,true)}
 }
+
 

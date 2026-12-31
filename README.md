@@ -38,18 +38,18 @@ V Safari otevři hru, vyber Sdílet → Přidat na plochu a zapni Otevřít jako
 
 ## Zvuk
 
-Na obrázku nebo čísle chvíli podrž prst. Na počítači stačí najet myší. Reproduktor zopakuje zadání. V nastavení lze zvolit český a anglický hlas, které nabízí zařízení. Offline předčítání vyžaduje místní hlasy.
+Na obrázku nebo čísle chvíli podrž prst. Na počítači stačí najet myší. Reproduktor zopakuje zadání. V nastavení lze zvolit český a anglický hlas, které nabízí zařízení. Nahrané pokyny i slovíčka fungují offline po stažení hry.
 
 ### Hlasy ElevenLabs
 
-Hra si automaticky stáhne 335 hotových nahrávek pro češtinu a angličtinu. Pokud již máš hru na ploše iPhonu nebo iPadu, otevři ji online, po stažení aktualizace ji úplně zavři a znovu otevři. Stav ověříš v nastavení u položky ElevenLabs. Tam můžeš také načíst vlastní balíček nebo přepnout na hlas zařízení. Když některá věta v balíčku chybí, přečte ji hlas zařízení. Během hraní se ElevenLabs nekontaktuje.
+Hra si automaticky stáhne 2 060 nahrávek ElevenLabs (1 389 českých a 671 anglických, přibližně 51 MB). Pokud již máš hru na ploše iPhonu nebo iPadu, otevři ji online, po stažení aktualizace ji úplně zavři a znovu otevři. Stav ověříš v nastavení u položky ElevenLabs. Po dokončení se zobrazí „ElevenLabs · 2060 nahrávek“. Mezi ukázkami najdeš také žirafu a číslo 32. Tam můžeš také načíst vlastní balíček nebo přepnout na hlas zařízení. Když některá věta v balíčku chybí, přečte ji hlas zařízení. Během hraní se ElevenLabs nekontaktuje.
 
 Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20 a novější](tools/elevenlabs.cjs). Stáhni ho do prázdné soukromé složky a otevři v ní terminál. Klíč k ElevenLabs nepatří do hry, do chatu ani do repozitáře. Skript se na něj zeptá skrytě v terminálu nebo použije proměnnou prostředí `ELEVENLABS_API_KEY`.
 
 1. Spusť `node elevenlabs.cjs`. Ukáže počet plánovaných nahrávek a znaků bez volání API.
 2. Vyber v ElevenLabs dva hlasy a místo `ID_CZ` a `ID_EN` použij jejich skutečná ID. Oba další příkazy čerpají kredity. Na zkoušku vytvoř jen šest klipů příkazem `node elevenlabs.cjs --demo ID_CZ ID_EN`.
-3. Přenes soubor `Bubaci-hlasy.json` do zařízení s hrou. V Nastavení zvol Načíst hlasy ElevenLabs a vyzkoušej oba reproduktory i slova HORSE a DOG.
-4. Pro původní sadu slov, čísel a pokynů použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku. Skript zatím pokrývá původní sadu. Obsah, který čeká na namluvení, čte zařízení.
+3. Přenes soubor `Bubaci-hlasy.json` do zařízení s hrou. V Nastavení zvol Vlastní balíček a vyzkoušej oba reproduktory i slova HORSE a DOG.
+4. Pro původní sadu slov, čísel a pokynů použij ve stejné složce `node elevenlabs.cjs --generate ID_CZ ID_EN` a načti aktualizovaný soubor do hry. Hotové klipy zůstávají uložené a při opakovaném spuštění se přeskočí. Pro jiné hlasy zvol novou složku. Tento pomocný skript pokrývá jen původní sadu. Hra automaticky přidává nahrávky školy ze složky voices. Pro běžnou aktualizaci hry skript nepotřebuješ.
 
 ## Spuštění a aktualizace
 
@@ -60,5 +60,6 @@ Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš v
 ## Kontrola hry
 
 V kořeni projektu spusť `node tools/test-school.cjs`. Test bez knihoven a síťových požadavků simuluje výpravy, režimy školy, opakování a postup všemi 300 slovíčky na obou obtížnostech. Zkouší také nápovědy a obnovení hlavolamů.
+
 
 
