@@ -15,6 +15,14 @@ Na mapě otevři 📚. Vyber předmět a jednu hru, nebo si nech namíchat tři 
 
 Obtížnost úkolů je společná pro školu i výpravy. Výsledky i slovíčka zůstávají na zařízení.
 
+## Učení ve verzi 4.4
+
+- V každé výpravě je pět různých úloh před soubojem. Po vítězství pokračuješ závěrečnou částí výpravy.
+- V režimu 5–6 let klepni na možnost s reproduktorem. Poslech si můžeš zopakovat nebo vybrat jinou kartu. Počítá se až odpověď potvrzená zelenou fajfkou. Zadání zopakuješ klepnutím na nadpis s reproduktorem.
+- V **Nastavení → Obtížnost úkolů** vyber věk a 40, 60, 80 nebo 100 %. Při sčítání a odčítání je strop pro věk 5–6 let postupně 4, 6, 8 a 10, pro věk 7–8 let 8, 12, 16 a 20. Podle druhu úkolu se zkracují řady, ubývá možností nebo se mění velikost hracího pole. Nejde o přesné měření obtížnosti. Výběr se použije od dalšího kola.
+- Ve **Škole → Matematika** můžeš procvičovat zvlášť sčítání nebo odčítání. U mladších dětí a při snížené náročnosti klepej na jablka nebo na tlačítko vedle nich. Za každý přidaný či odebraný kus se vyplní jeden kroužek. Potom dotykem spočítej zbývající jablka. Přeškrtnuté jablko můžeš dalším klepnutím vrátit. Šipka ↻ vrací celý příklad na začátek.
+- **Nastavení → Rychlost výslovnosti** umožňuje zvolit 70–120 % pro češtinu a angličtinu zvlášť. Změna se přehraje ihned a platí i offline. Stará společná rychlost platí, dokud ji pro daný jazyk nezměníš.
+
 ## Jak změnit postavu
 
 Na mapě klepni na svůj obrázek vlevo nahoře nebo otevři **Nastavení → Změnit postavu**. Klepnutím na portrét zvol vlastní postavu, koupenou legendu nebo kamaráda z dokončené výpravy. Zelená fajfka označuje aktivní postavu. Legendu můžeš vybrat i před dokončením její výpravy. Přepínání je zdarma. Volba zůstane uložená v tomto zařízení.
@@ -28,6 +36,8 @@ V **Nastavení** nebo **Kouzelné aréně** vyber **Trénink jedním prstem**. P
 ## Jak bojovat
 
 Před soubojem vyber obtížnost a stiskni Do boje. Na lehkou obtížnost ti vždy zůstane poslední srdíčko. Obtížnost úkolů nastavíš zvlášť pod ozubeným kolečkem na mapě.
+
+Na iPhonu a iPadu mají běžné souboje i aréna tři hlavní tlačítka. Pěst přiběhne k soupeři, hůlka míří sama a štít se rozsvítí před útokem. Klepnutí na protivníka spustí úder, na tvoji postavu skok a na volnou plochu přesun. Na lehké obtížnosti postava přeskočí blížící se vlnu a sama použije výbavu. Při vyšších obtížnostech najdeš předmět uprostřed nahoře. V **Nastavení → Ovládání souboje** lze přepnout na všechna tlačítka nebo vybrat ovládání jedním prstem i na počítači.
 
 - Šipkami se pohybuješ a skáčeš. Na dotykové obrazovce můžeš klepnout i přímo na místo v aréně.
 - Pěst (D) tě dovede k soupeři. Přidrž ji pro sérii tří úderů. Třetí úder bubáka odhodí.
@@ -78,6 +88,8 @@ V kořeni projektu spusť `node tools/test-school.cjs`. Test bez knihoven a sí�
 Příkaz `node tools/test-audio.cjs` ověří oba způsoby přehrávání na simulovaném iPhonu, iPadu a počítači, přerušení zvuku a výměnu kartiček. Hlasitost reproduktoru ověř přímo na zařízení.
 
 Příkaz `node tools/test-characters.cjs` zkontroluje výběr postavy, zachování bodů a trénink se všemi podobami bojovníků.
+
+Příkaz `node tools/test-young.cjs` ověří poslech před potvrzením, počítání s obrázky, výpravy a ovládání jedním prstem.
 
 
 

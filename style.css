@@ -507,7 +507,7 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
 .lessonPad.pad button span{font-size:clamp(36px,6.2dvh,69px)}
 .lessonPad kbd{display:none}
 .lessonPad.pad button[data-move=spell]{background:linear-gradient(#a057dd,#541983);border-color:#ebbbff}
-.lessonPad.pad button:not(.hintMove){filter:saturate(.6) brightness(.77)}
+.lessonPad.guided button:not(.hintMove){filter:saturate(.6) brightness(.77)}
 .lessonPad.pad button.hintMove{border-color:#fff1b1;box-shadow:0 0 0 4px #ffbc20,0 0 26px #ffc439b8,inset 0 0 12px #fff3;transform:translateY(-5px)}
 .lessonPad .hintMove span{animation:lessonHint 1.15s ease-in-out infinite}
 @keyframes lessonHint{50%{transform:translateY(-3px) scale(1.13)}}
@@ -519,5 +519,18 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
  .lessonPad.pad{width:min(70vw,510px);padding-bottom:max(13px,env(safe-area-inset-bottom))}
  .lessonPad.pad button:nth-child(n){min-height:60px;height:clamp(60px,17dvh,86px);font-size:15px;flex-direction:row;gap:6px}
  .lessonPad.pad button span{font-size:32px}
+}
+.charge{display:flex;align-items:center;justify-content:center;gap:4px}
+.charge [data-move]{position:relative;overflow:hidden;border-radius:50%;border:2px solid #80f5d2;background:#196859;width:48px;height:48px;font-size:26px;padding:0;touch-action:none}
+.charge [data-move] i{position:absolute;inset:0;transform-origin:bottom;background:#1a1236b0}
+.charge [data-move] b,.charge [data-move] kbd{display:none}
+@media(max-aspect-ratio:9/10){.charge{flex-direction:column}.status b{overflow-wrap:anywhere}}
+.levelChoices{margin-top:14px}
+.levelChoices button{flex:1;padding:8px 2px;white-space:nowrap}
+.levelChoices .on{background:#ffdf80;color:#412058}
+.speeds{align-items:center}
+.speeds label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.speeds select{width:48%;min-width:94px;margin:0}
+@media(max-width:365px){.speeds label{flex-wrap:wrap}
 }
 

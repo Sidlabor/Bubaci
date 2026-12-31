@@ -61,7 +61,8 @@ for(let hard=0;hard<2;hard++){
  start(2);assert(!run)
  for(let n=0;n<17;n++){
   start(n);pauseGame();assert(run.paused);closeBox();assert(!run.paused)
-  let orig=run.tasks.map(q=>q.k);assert(orig.includes(bonusChallenges[n]));assert.deepEqual(orig.filter(k=>k!==bonusChallenges[n]),routes[n][1].split(' '))
+  let orig=run.tasks.map(q=>q.k);assert(orig.includes(bonusChallenges[n]));assert.equal(orig.indexOf('duel'),5);assert(new Set(orig.slice(0,5)).size===5)
+  assert.deepEqual(orig.filter(k=>routes[n][1].split(' ').includes(k)),routes[n][1].split(' '))
   solve();assert.equal(data.wins.length,n+1);assert.equal(data.wins[n].acc,100);assert(box.innerHTML.includes('phaseC'))
   album();card(n);selectPet(order[n]);assert.equal(data.pet,order[n])
   start(n);solve()

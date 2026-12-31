@@ -77,7 +77,7 @@ async function test(device,expectMedia){
  }
  assert.equal(players.length,2)
  const [voice,fx]=players
- run('testSound()')
+  run("data.paceCS=.8;data.paceEN=.9;testSound()")
  assert.equal(fx.src,run("wave('magic')"))
  for(const name of run('Object.keys(effectSounds)')){
   const bytes=Buffer.from(run("wave('"+name+"')").split(',')[1],'base64')
@@ -87,8 +87,10 @@ async function test(device,expectMedia){
  }
  runTimers(350);await settle()
  assert.equal(voice.src,clip('cs|ahoj! pomůžeš mi najít ztracenou hvězdičku?'))
+  assert.equal(voice.playbackRate,.8);assert.equal(fx.playbackRate,1)
  voice.end();await settle()
  assert.equal(voice.src,clip('en|hello! can you find the little star?'))
+  assert.equal(voice.playbackRate,.9)
  voice.end()
  assert(!run('reading'))
  run("sampleWord('DOG')")
@@ -112,6 +114,7 @@ async function test(device,expectMedia){
  refuseMedia=true
  run("say('','horse')");await settle()
  assert.equal(sources.at(-1).buffer,pack.clips['en|horse'])
+  assert.equal(sources.at(-1).playbackRate.value,.9)
  refuseMedia=false;failedDecode=true
  run("hush();data.audioMode='web';say('','dog')");await settle()
  assert.equal(voice.src,clip('en|dog'))

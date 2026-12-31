@@ -139,6 +139,103 @@ button.schoolEntry{height:var(--size);padding:0 .78em;border-color:#a1ffe3;backg
 .abcMark i+i{background:#197ea6;transform:translateY(-.22em);z-index:1}
 .abcMark i:last-child{background:#387d51;transform:rotate(9deg);z-index:0}
 @media(max-width:365px){.quiz button.choiceChip{min-width:50px;min-height:52px}.abcMark{font-size:.5em}}
+/* The activity gets most of the viewport, with small portraits at the edges. */
+.arena{grid-template-columns:10% minmax(0,77%) 10%;padding:12px max(1vw,env(safe-area-inset-left),env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom))}
+.arena .fighter{font-size:clamp(13px,1.35vw,24px);min-width:0;overflow-wrap:anywhere}
+.arena .quiz{max-width:1390px;min-height:min(72dvh,1000px);min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(4px,1dvh,14px);padding:clamp(12px,1.5vw,24px);--font:min(4.5vw,6.1dvh,68px);--unit:min(9vw,11dvh,125px)}
+.quiz>*,.quiz .tiles{max-width:100%;flex-shrink:0}
+.quiz>.tiles,.quiz>.tale,.quiz>.mirrors,.quiz>.dish,.quiz>.ruler,.quiz>.bowls,.quiz>.towerRow,.quiz>.enCard{width:100%}
+.quiz .enBoard .pickEN.hearOption{min-width:0;padding:16px 3px 4px;min-height:84px}
+.quiz .digitPic small{max-width:100%}
+.quiz .counterToken.counted{border-color:#baff62}
+.play-math .quiz .hearOption,.play-change .quiz .hearOption{min-width:clamp(74px,10vw,140px)}
+@media(max-height:700px) and (max-aspect-ratio:9/10){
+ .arena .quiz{gap:4px;padding-block:8px}
+ .arena .fighter .monster,.arena .fighter .kid{height:32px;width:32px}
+ .countTray .counterToken{width:44px;font-size:28px}
+ .quiz .topic{font-size:12px}
+ .quiz .tiles{margin:4px auto}
+ .quiz .approve button{min-height:45px;padding:2px}
+}
+.quiz>.grid2,.quiz>.grid3,.quiz>.grid4{width:max-content}
+.quiz .tiles{margin:.4em auto}
+.quiz h2{margin:.25em auto;font-size:clamp(22px,min(3vw,4.6dvh),50px)}
+.quiz .hearPrompt{border:0;box-shadow:none;background:none;padding:0;line-height:1.15;gap:.45em;max-width:100%}
+.hearPrompt .icon{background:#281744;border-radius:50%;box-sizing:content-box;padding:.24em;color:#ffdd77;width:1em;height:1em;min-width:23px;min-height:23px}
+.quiz #feedback:empty{display:none}
+.quiz .maze:not(.robot){width:min(96%,54dvh,650px)}
+.quiz .puzzleGrid:not(.pipes){width:min(94%,46dvh,calc(135px * var(--cells)))}
+.quiz .enFlip{min-width:min(100%,37dvh);font-size:clamp(20px,3.2dvh,40px)}
+.quiz .enPic{font-size:min(18dvh,17vw,195px)}
+.quiz .cuePic,.quiz .bigPic{font-size:min(14dvh,14vw,150px)}
+.quiz .hearOption{position:relative;flex-direction:column;gap:4px;min-width:clamp(65px,8vw,130px);min-height:clamp(66px,10dvh,125px);padding:18px 10px 9px;border:3px solid #ffdfa3;line-height:1.12;height:auto}
+.hearOption>.icon{position:absolute;left:6px;top:3px;width:18px;height:18px;color:#664290}
+.hearOption.chosen{border-color:white;background:linear-gradient(#d5ffdc,#68e6c6);color:#163d46;box-shadow:0 0 0 4px #41eac9,0 6px 0 #152c4b}
+.hearOption>span{max-width:100%;overflow-wrap:anywhere}
+.hearOption .answerPic{font-size:1.5em;margin-right:.23em}
+.countDots{display:grid;grid-template-columns:repeat(var(--dots),auto);gap:3px}
+.countDots i{width:clamp(6px,.65vw,11px);aspect-ratio:1;border-radius:50%;background:#763680}
+.approve{display:flex;justify-content:center;padding:5px}
+.approve button{width:clamp(112px,16vw,230px);min-height:55px;min-width:94px;padding:5px;font-size:clamp(25px,3vw,36px);border-radius:24px}
+.approve button:disabled{filter:grayscale(.85);opacity:.5}
+.mathPractice{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.mathPractice button{padding:.5em .6em}
+.quiz .equation{gap:.32em;line-height:1.1;margin:.1em auto;color:#ffe08c}
+.countLab{width:min(96%,780px);display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,30px);flex-wrap:wrap}
+.countAction{display:flex;flex-direction:column;align-items:center;gap:10px}
+.moveOne,.countAction .again{padding:6px 11px;font-size:clamp(23px,2.4vw,36px);background:#35205f;border-color:#9673c7}
+.moveOne{flex-direction:column;color:#ffe480;gap:6px}
+.goalMarks{display:grid;grid-template-columns:repeat(var(--marks),1fr);gap:3px}
+.goalMarks i{display:grid;place-items:center;line-height:1;font-size:clamp(15px,1.55vw,21px);font-style:normal;background:#261346;border:1px dashed #c9acf5;border-radius:50%;width:1.3em;height:1.3em}
+.goalMarks .filled{background:#9affe7;color:#12534c;border-color:transparent}
+.countTray{display:grid;grid-template-columns:repeat(var(--columns),1fr);gap:clamp(4px,.75vw,10px);background:#24133f;padding:10px;border-radius:20px;box-shadow:inset 0 4px 10px #13072a85}
+.counterToken{font-size:clamp(25px,min(4.7vw,5.6dvh),62px);position:relative;aspect-ratio:1;width:clamp(44px,min(6vw,7.8dvh),90px);padding:0;border-radius:25%;background:#7447a8;border:2px solid #986dd4;line-height:1}
+.counterToken.gone,.counterToken.waiting{background:#332057;border:2px dashed #a684cf;box-shadow:none}
+.counterToken.waiting{color:#8bf9c5}
+.counterToken.gone span{opacity:.23;filter:grayscale(1)}
+.counterToken.gone::after{content:'';position:absolute;width:96%;height:4px;background:#ff8c8c;border-radius:6px;transform:rotate(-44deg)}
+.counterToken.counted,.counterToken.added{background:#22595d;border-color:#70eebe}
+.counterToken.counted b{position:absolute;right:-4px;bottom:-3px;border-radius:50%;color:#214338;background:#9ffbcb;font-size:.55em;min-width:1.4em;padding:3px}
+@media(max-aspect-ratio:9/10){
+ .arena{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:6px 2.8vw max(14px,env(safe-area-inset-bottom));gap:7px;min-height:0}
+ .arena .fighter{display:flex;align-items:center;justify-content:center;gap:5px}
+ .arena .fighter .kid,.arena .fighter .monster{width:min(12vw,7dvh);height:min(12vw,7dvh);margin:0}
+ .arena .quiz{padding:12px 8px;min-height:65dvh;gap:clamp(5px,1.1dvh,14px);--unit:min(18vw,10dvh,110px);--font:min(9vw,5.5dvh,56px)}
+ .quiz h2{font-size:clamp(19px,5.3vw,34px)}
+ .quiz .enPic,.quiz .cuePic,.quiz .bigPic{font-size:min(23vw,13dvh)}
+ .quiz .hearOption{min-height:70px;min-width:clamp(52px,17vw,96px);padding:18px 6px 6px}
+ .quiz .hearOption>.icon{width:15px;height:15px;left:4px}
+ .quiz .tiles:has(.hearOption){gap:12px 9px}
+ .quiz .countLab{flex-direction:column;gap:9px;width:100%}
+ .countAction,.moveOne{flex-direction:row}
+ .countTray{gap:4px;padding:7px}
+ .counterToken{width:clamp(44px,14.7vw,78px);font-size:clamp(25px,9vw,50px)}
+ .mathPractice button{font-size:14px;padding:.5em}
+ .quiz .tiles.control{gap:3px}
+ .quiz .towerRow{gap:3px}
+}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .arena,.arena:has(.maze){grid-template-columns:10% minmax(0,79%) 10%;min-height:100%;padding:9px max(1vw,env(safe-area-inset-left),env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom))}
+ .arena .quiz{gap:3px;min-height:87dvh;--font:min(4.5vw,7.4dvh);--unit:min(9vw,13.3dvh);padding:6px}
+ .quiz h2{font-size:18px;margin:0}
+ .quiz .hearPrompt{min-height:32px}
+ .quiz .tiles,.quiz .enCard{margin:4px auto}
+ .quiz .cuePic,.quiz .bigPic,.quiz .enPic{font-size:clamp(40px,12dvh,62px)}
+ .quiz .enFlip{min-width:min(100%,230px);font-size:16px}
+ .quiz .hearOption{font-size:clamp(17px,3.4vw,27px);min-width:68px;min-height:56px;padding:10px 12px 6px}
+ .quiz .hearOption>.icon{width:14px;height:14px;left:2px;top:2px}
+ .quiz .choiceChip.hearOption{font-size:18px}
+ .quiz .countDots{gap:2px}
+ .approve button{font-size:24px;min-height:44px;padding:0}
+ .countLab{gap:8px}
+ .countAction{flex-direction:row;gap:7px}
+ .countTray{padding:4px;gap:4px}
+ .counterToken{width:44px;font-size:27px}
+ .moveOne{font-size:21px;padding:4px}
+ .quiz .equation{font-size:26px}
+ .quiz .tale{font-size:16px;line-height:1.16;padding:8px}
+ .quiz .tiles:has(.hearOption){gap:10px}
+}
 .soundPanel{padding:14px 10px 4px;margin:12px auto 18px;background:#1f123fb0;border-radius:20px;box-shadow:inset 0 0 0 2px #7353ab}
 .soundPanel .primary{max-width:100%;min-height:50px;padding:10px 18px;font-size:18px}
 .soundPanel .hint{font-size:15px;line-height:1.35;margin:12px 0 2px}
