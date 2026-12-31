@@ -92,7 +92,7 @@ function checkPack(p){
  if(!list.length||list.length>4000)throw Error('size')
  for(const [id,b64] of list){
   if(!/^(cs|en)\|.{1,450}$/.test(id)||typeof b64!=='string'||b64.length>1550000||b64.length<80||
-   !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)||b64.length%4)throw Error('clip')
+   b64.length%4||/[^A-Za-z0-9+/=]/.test(b64)||/=.{2}|=[^=]/.test(b64))throw Error('clip')
  }
  return p
 }
@@ -121,33 +121,39 @@ function mergeVoices(pack,local=false){
  speechIndex=null
  updatePackUI()
 }
-async function requestVoices(){
+async function requestVoices(retry=false){
  if(publicLoading||typeof window.fetch!=='function'||!releases.length)return
  publicLoading=true;voiceStatus='Stahuji nahrávky pro hru…';updatePackUI()
  let loaded=0
  let failed=0
  const pending=releases.slice()
+ const workers=appleTouch?1:3
  async function fetchNext(){
   while(pending.length){
    const [url,expected]=pending.shift()
-   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),90000)
-   try{
-    const r=await window.fetch(url,{signal:abort.signal,credentials:'omit',cache:'force-cache'})
-    if(!r.ok)throw Error('voice download')
-    const pack=checkPack(await r.json())
-    if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
-    loaded+=expected
-    voiceStatus='Staženo '+loaded+' / '+plannedClips
-    mergeVoices(pack)
-   }catch{failed++}finally{clearTimeout(timer)}
+   for(let attempt=0;attempt<2;attempt++){
+    const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),45000)
+    try{
+     const r=await window.fetch(url,{signal:abort.signal,credentials:'omit',cache:retry||attempt?'reload':'force-cache'})
+     if(!r.ok)throw Error('voice download')
+     const pack=checkPack(await r.json())
+     if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
+     loaded+=expected
+     voiceStatus='Staženo '+loaded+' / '+plannedClips
+     mergeVoices(pack)
+     break
+    }catch{
+     if(attempt||window.navigator?.onLine===false){failed++;break}
+    }finally{clearTimeout(timer)}
+   }
   }
  }
- await Promise.all(Array.from({length:Math.min(3,releases.length)},fetchNext))
+ await Promise.all(Array.from({length:Math.min(workers,releases.length)},fetchNext))
  publicLoading=false
  voiceStatus=failed?'Část nahrávek chybí. Připoj se k internetu a zkus to znovu.':''
  updatePackUI()
 }
-function getVoicesAgain(){if(!publicLoading)voiceRequest=requestVoices()}
+function getVoicesAgain(retry=false){if(!publicLoading)voiceRequest=requestVoices(retry)}
 if(data.hasVoicePack&&window.indexedDB){
  const rev=packRev
  packStorage().then(p=>{
@@ -170,21 +176,58 @@ function sampleWord(name){
  if(word)say(word.cs+'. Anglicky se řekne',word.id,true)
 }
 
+function soundPanel(){
+ const mode=mediaMode()?'Média':'Web Audio'
+ return `<div class="soundPanel">
+ <button class="primary" onclick="testSound()">${icon('sound')}${data.sound?'Vyzkoušet zvuk':'Zapnout a vyzkoušet zvuk'}</button>
+ <p class="hint" id="soundMessage" role="status">${data.sound?'Kouzlo · český pozdrav · anglický pozdrav':'Zvuk hry je vypnutý.'}</p>
+ <details><summary>Neslyšíš zvuk?</summary>
+ <p class="hint">Zvyš hlasitost médií a zkontroluj sluchátka. Pokud nic neslyšíš, vyzkoušej druhý přehrávač.</p>
+ <p class="hint">Přehrávač · ${mode}</p>
+ ${btn('testSound(true)','Přepnout přehrávač a vyzkoušet')}
+ </details></div>`
+}
+function soundNote(message){
+ const note=document.getElementById('soundMessage')
+ if(note&&box.open)note.textContent=message
+ else toast(message)
+}
+function testSound(change=false){
+ hush()
+ if(change){data.audioMode=mediaMode()?'web':'media';resetPlayers();resetContext()}
+ const wasOff=!data.sound
+ data.sound=true;save()
+ if(wasOff){
+  const control=game.querySelector?.('header button[onclick="toggle()"]')
+  if(control)control.outerHTML=circle('toggle()', 'sound','Vypnout zvuk')
+ }
+ const panel=document.getElementById('soundTest')
+ if(panel&&(change||wasOff))panel.innerHTML=soundPanel()
+ wakeVoice(true)
+ soundNote(change?'Zkouším přehrávač '+(mediaMode()?'Média':'Web Audio')+'.':'Kouzlo · český pozdrav · anglický pozdrav')
+ soundFX('magic')
+ const epoch=voiceEpoch
+ startSpeech=setTimeout(()=>{
+  if(epoch===voiceEpoch&&!document.hidden)say('Ahoj! Pomůžeš mi najít ztracenou hvězdičku?','Hello! Can you find the little star?',true)
+ },350)
+}
 function packUI(){
  const count=voicePack?Object.keys(voicePack.clips).length:0
  const full=count>=2060&&data.usePack
- const status=!data.usePack?'Hlas zařízení':count?'ElevenLabs · '+count+' nahrávek':publicLoading?'Načítám ElevenLabs':'Hlas zařízení'
- return `<p class="hint">${status}. ${voiceStatus||(full?'Český i anglický hlas jsou připravené.':data.usePack?'Chybějící věty přečte zařízení.':'Nahrávky zapneš tlačítkem níže.')}</p>
- ${data.usePack&&count?voicePreview():''}
- <div class="actions">${count?btn('switchNarration()',data.usePack?'Použít hlas zařízení':'Zapnout ElevenLabs'):''}
- ${!publicLoading&&voiceStatus?btn('getVoicesAgain()','Zkusit stáhnout znovu'):''}
- ${btn("document.getElementById('voiceFile').click()",count?'Vlastní balíček':'Načíst hlasy ElevenLabs')}</div>
+ const status=!data.usePack?'Hlas zařízení':count?'ElevenLabs · '+count+' nahrávek':publicLoading?'Načítám ElevenLabs':'ElevenLabs · bez nahrávek'
+ return `<p class="hint"><b>${status}</b><br>${voiceStatus||(full?'Čeština i angličtina jsou připravené.':data.usePack?'Chybějící věty přečte zařízení.':'Názvy hlasů se liší podle zařízení.')}</p>
+ ${!publicLoading&&voiceStatus?btn('getVoicesAgain(true)','Zkusit stáhnout znovu','','primary'):''}
+ ${!data.usePack?btn('switchNarration()','Zapnout ElevenLabs','','primary'):''}
+ ${voicePreview()}
+ ${data.usePack?btn('switchNarration()','Použít hlas zařízení'):'<div class="voiceChoices" id="systemVoices">'+deviceChoices()+'</div>'}
+ <div class="actions">${btn("document.getElementById('voiceFile').click()",'Vlastní balíček')}</div>
  <input hidden id="voiceFile" type="file" accept=".json,application/json" onchange="loadVoiceFile(this.files[0]);this.value=''">`
 }
 function updatePackUI(){
  const panel=document.getElementById('voicePack')
  if(panel&&box.open)panel.innerHTML=packUI()
 }
+function deviceChoices(){return voiceChoice('cs','Čeština')+voiceChoice('en','Angličtina')}
 async function loadVoiceFile(file){
  if(!file)return
  const rev=++packRev
@@ -205,34 +248,161 @@ function switchNarration(){
  if(data.usePack)wakeVoice()
  testVoice('cs')
 }
-function wakeVoice(){
- if(!data.usePack)return
+// iPadOS can identify itself as a Mac. Use native media for both speech and effects
+// on touch Apple devices. Web Audio is independent and can take over on playback errors.
+const device=window.navigator||{}
+const appleTouch=/iPad|iPhone|iPod/.test(device.userAgent)||(/Mac/.test(device.platform)&&device.maxTouchPoints>1)
+const mediaMode=()=>!!window.Audio&&(data.audioMode?data.audioMode==='media':appleTouch)
+let fxBus,voicePlayer,effectPlayer
+function resetContext(){
+ const prev=fxBus
+ fxBus=null
+ try{prev?.close()?.catch(()=>{})}catch{}
+}
+function mediaSession(active){
  try{
-  const Audio=window.AudioContext||window.webkitAudioContext
-  if(!Audio)return
-  fxBus??=new Audio()
-  if(fxBus.state!=='running')fxBus.resume().catch(()=>{})
+  const session=device.audioSession
+  const type=active?'playback':'auto'
+  if(session&&session.type!==type)session.type=type
  }catch{}
 }
-for(const name of ['click','pointerdown','pointerup','keydown'])document.addEventListener(name,wakeVoice,true)
-async function playClip(b64,current,next,fallback){
+function wakeContext(){
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext
+  if(!Ctx)return
+  if(fxBus?.state==='closed'||fxBus?.state==='interrupted')resetContext()
+  if(!fxBus)fxBus=new Ctx()
+  if(fxBus.state!=='running')fxBus.resume()?.catch(()=>{})
+ }catch{}
+ return fxBus
+}
+function createAudioPlayer(){
+ const audio=new window.Audio()
+ audio.preload='auto'
+ audio.playsInline=true
+ return {audio,ready:false,priming:false,inUse:false,token:0}
+}
+function getPlayer(effect){
+ return effect?(effectPlayer??=createAudioPlayer()):(voicePlayer??=createAudioPlayer())
+}
+// Safari may require a real tap before the first delayed sound. Authorize the same
+// two elements we use afterwards, without a loop, autoplay on page load or a network call.
+function primeMedia(slot){
+ if(slot.ready||slot.priming||slot.inUse)return
+ const token=++slot.token
+ slot.priming=true
+ const finish=ok=>{
+  if(token!==slot.token)return
+  slot.ready=ok;slot.priming=false
+ }
+ try{
+  slot.audio.src=wave('quiet')
+  Promise.resolve(slot.audio.play()).then(()=>finish(true),()=>finish(false))
+ }catch{finish(false)}
+}
+function wakeVoice(gesture=false){
+ if(document.hidden)return
+ mediaSession(true)
+ if(!mediaMode()||(gesture&&appleTouch&&fxBus?.state!=='running'))wakeContext()
+ if(gesture&&window.Audio&&(appleTouch||mediaMode()||!fxBus)){
+  try{primeMedia(getPlayer(false));primeMedia(getPlayer(true))}catch{}
+ }
+}
+function unlockSound(){if(data.sound)wakeVoice(true)}
+for(const name of ['click','touchend','pointerup','keydown'])document.addEventListener(name,unlockSound,{capture:true,passive:true})
+function resetPlayers(){
+ for(const slot of [effectPlayer,voicePlayer]){
+  if(!slot)continue
+  slot.cancel?.()
+  slot.token++;slot.ready=slot.priming=false
+  slot.audio.pause()
+ }
+ mediaSession(false)
+}
+function playMedia(src,effect,current,next,fail){
+ let slot
+ try{slot=getPlayer(effect)}catch{return fail()}
+ slot.cancel?.()
+ const a=slot.audio,token=++slot.token
+ let timer
+ const handle={stop:()=>finish()}
+ const finish=(callback)=>{
+  if(token!==slot.token)return
+  slot.token++;clearTimeout(timer)
+  a.onended=a.onerror=a.onplaying=null
+  slot.inUse=false;slot.cancel=null
+  if(activeClip===handle)activeClip=null
+  a.pause()
+  if(current())callback?.()
+ }
+ slot.priming=false;slot.inUse=true;slot.cancel=handle.stop
+ if(!effect)activeClip=handle
+ const error=()=>{if(token===slot.token){slot.ready=false;finish(fail)}}
+ const playing=()=>{
+  if(token!==slot.token)return
+  slot.ready=true
+  clearTimeout(timer)
+  // Recover if playback was accepted but never actually advanced.
+  timer=setTimeout(()=>{
+   if(token!==slot.token)return
+   if(!a.currentTime&&!a.ended)return error()
+   const remaining=Number.isFinite(a.duration)?Math.max(0,a.duration-a.currentTime):30
+   timer=setTimeout(()=>finish(next),1000+1000*remaining/a.playbackRate)
+  },1100)
+ }
+ try{
+  a.pause()
+  a.src=src
+  a.defaultPlaybackRate=a.playbackRate=effect?1:data.pace
+  a.onplaying=playing
+  a.onended=()=>{if(a.ended)finish(next)}
+  a.onerror=()=>{if(a.error)error()}
+  timer=setTimeout(error,1800)
+  Promise.resolve(a.play()).then(playing,error)
+ }catch{error()}
+}
+async function playWebClip(b64,current,next,fail){
+ const ctx=wakeContext()
+ if(!ctx)return fail()
+ let source,finished=false,timer
+ function end(callback){
+  if(finished)return
+  finished=true;clearTimeout(timer)
+  if(source){
+   if(activeClip===source)activeClip=null
+   source.onended=null
+   if(callback===fail)try{source.stop()}catch{}
+  }
+  if(current())callback()
+ }
  try{
   const bytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0))
-  const buffer=await fxBus.decodeAudioData(bytes.buffer)
-  if(!current())return
-  if(fxBus.state!=='running')await Promise.race([fxBus.resume(),new Promise(ok=>setTimeout(ok,800))])
-  if(!current())return
-  if(fxBus.state!=='running')throw Error('paused')
-  const source=fxBus.createBufferSource()
+  timer=setTimeout(()=>end(fail),1800)
+  const buffer=await ctx.decodeAudioData(bytes.buffer)
+  if(!current()||finished){clearTimeout(timer);return}
+  if(ctx.state!=='running')await ctx.resume()
+  if(!current()||finished){clearTimeout(timer);return}
+  if(ctx.state!=='running'||ctx!==fxBus)throw Error('paused')
+  source=ctx.createBufferSource()
   source.buffer=buffer;source.playbackRate.value=data.pace
-  source.connect(fxBus.destination)
-  source.onended=()=>{
-   if(activeClip!==source)return
-   activeClip=null
-   if(current())next()
-  }
+  source.connect(ctx.destination)
+  source.onended=()=>end(next)
   activeClip=source;source.start()
- }catch{if(current()){activeClip=null;fallback()}}
+  clearTimeout(timer)
+  const startedAt=ctx.currentTime
+  if(buffer.duration)timer=setTimeout(()=>{
+   if(!current())return
+   if(ctx.currentTime===startedAt)return end(fail)
+   timer=setTimeout(()=>end(next),1000+1000*buffer.duration/data.pace)
+  },900)
+ }catch{end(fail)}
+}
+function playClip(b64,current,next,fallback){
+ const media=fail=>playMedia('data:audio/mpeg;base64,'+b64,false,current,next,fail)
+ const web=fail=>playWebClip(b64,current,next,fail)
+ if(!window.Audio)return web(fallback)
+ if(mediaMode()||!fxBus)media(()=>web(fallback))
+ else web(()=>media(fallback))
 }
 const synth=window.speechSynthesis
 let hoverTimer,holdTimer,touchEl,blockTap,voiceEpoch=0,reading=false
@@ -241,7 +411,11 @@ function rank(v){return (v.localService?5:0)+(/premium|enhanced|natural|neural|v
 let pendingVoice=null,startSpeech
 function hush(){
  clearTimeout(hoverTimer);clearTimeout(holdTimer);clearTimeout(startSpeech)
- voiceEpoch++;reading=false;pendingVoice=null;synth?.cancel()
+ voiceEpoch++;reading=false
+ if(pendingVoice||synth?.speaking||synth?.pending){
+  pendingVoice=null
+  try{synth?.cancel()}catch{}
+ }
  if(activeClip){const clip=activeClip;activeClip=null;clip.onended=null;try{clip.stop()}catch{}}
 }
 function englishCard(q){return q.show?q.deck[q.pos]:q.order[q.test]}
@@ -303,14 +477,17 @@ function say(t,en='',force=false){
   if(!queue.length){reading=false;pendingVoice=null;return}
   const [sentence,lang]=queue.shift()
   const b64=data.usePack&&voicePack?.clips[clipKey(lang,sentence)]
-  if(b64&&fxBus){
+  if(b64){
    reading=true
-   playClip(b64,current,next,()=>systemVoice(sentence,lang))
+   playClip(b64,current,next,()=>{
+    soundNote('Nahrávku se nepodařilo přehrát. Zkus druhý přehrávač v nastavení.')
+    systemVoice(sentence,lang)
+   })
   }else systemVoice(sentence,lang)
  }
  function systemVoice(sentence,lang){
   if(!current())return
-  if(!synth){if(force)toast('Hlas v tomto prohlížeči není dostupný.');next();return}
+  if(!synth||typeof SpeechSynthesisUtterance!=='function'){if(force)soundNote('Hlas zařízení není dostupný.');next();return}
   const voices=voiceList(lang)
   const v=voices.find(x=>x.name===data.voices[lang])||voices[0]
   const u=new SpeechSynthesisUtterance(sentence)
@@ -326,7 +503,8 @@ function say(t,en='',force=false){
     else toast('Zkontroluj hlas v nastavení zařízení.')
    }
   }
-  pendingVoice=u;reading=true;synth.speak(u)
+  pendingVoice=u;reading=true
+  try{synth.speak(u)}catch{u.onerror({error:'unavailable'})}
  }
  // Let mobile speech engines clear the cancelled phrase before starting a new card.
  function begin(){
@@ -349,6 +527,10 @@ function say(t,en='',force=false){
  }else begin()
 }
 synth?.getVoices()
+synth?.addEventListener?.('voiceschanged',()=>{
+ const voices=document.getElementById('systemVoices')
+ if(voices&&box.open&&!data.usePack)voices.innerHTML=deviceChoices()
+})
 function listen(el,force=false){
  if(!el||run?.locked||el.isConnected===false)return
  if(run&&!run.paused&&task().k==='english'&&el.classList?.contains('enFlip'))return readTask(force)
@@ -381,7 +563,14 @@ document.addEventListener('click',e=>{
  if(el?.classList.contains('listen'))listen(el)
 },true)
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('listen')){e.preventDefault();listen(e.target)}})
-function toggle(){if(run?.locked)return;data.sound=!data.sound;save();hush();if(run){paint();readTask();if(task().phase==='live')animateFight(task())}else{map();say('Jsem tady. Pojďme si hrát!')}}
+function toggle(){
+ if(run?.locked)return
+ data.sound=!data.sound;save();hush()
+ if(data.sound)wakeVoice(true)
+ else resetPlayers()
+ if(run){paint();readTask();if(task().phase==='live')animateFight(task())}
+ else{map();say('Jsem tady. Pojďme si hrát!')}
+}
 let offlineText='Pro hraní offline otevři hru z její webové adresy.'
 function offline(s){offlineText=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
 function help(){
@@ -393,13 +582,14 @@ function voiceChoice(lang,title){
 }
 function testVoice(l){say(l==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdičku?':'',l==='en'?'Hello! Can you find the little star?':'',true)}
 function settings(){
- popup('Nastavení',`<h3>Obtížnost úkolů</h3><div class="choices">${['Lehčí · 5–6 let','Těžší · 7–8 let'].map((a,i)=>btn(`data.hard=${i};save();settings()`,a,'',data.hard===i?'on':'')).join('')}</div>
+ popup('Nastavení',`<div id="soundTest">${soundPanel()}</div>
+ <h3>Obtížnost úkolů</h3><div class="choices">${['Lehčí · 5–6 let','Těžší · 7–8 let'].map((a,i)=>btn(`data.hard=${i};save();settings()`,a,'',data.hard===i?'on':'')).join('')}</div>
  <h3>Obtížnost soubojů</h3>${difficultyChoices('settings')}
  <div class="actions">${btn('controlsMenu()','⌨ Ovládání souboje')}</div>
- <h3>Předčítání</h3><div id="voicePack">${packUI()}</div><div class="voiceChoices">${voiceChoice('cs','Čeština')}${voiceChoice('en','Angličtina')}</div>
+ <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <div class="choices">${[.84,1,1.12].map((p,i)=>btn(`data.pace=${p};save();settings();testVoice('cs')`,['Pomalu','Běžně','Svižně'][i],'',data.pace===p?'on':'')).join('')}</div>
  <p class="hint">Na počítači najeď myší na obrázek, písmeno nebo číslo. Na mobilu na něm podrž prst.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.2</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.2.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -630,22 +820,60 @@ function inputCode(e){
 }
 const fightersKeys=new Map()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let frameId,fxBus
+let frameId
 function stopFight(){
  fightersKeys.clear()
  if(frameId!=null)cancelAnimationFrame(frameId)
  frameId=null
 }
-function soundFX(type){
- if(!data.sound||!fxBus)return
- const ctx=fxBus,t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain()
- const [a,b,len,level,wave]={
+const effectSounds={
   punch:[185,43,.13,.21,'triangle'],smash:[235,30,.21,.23,'triangle'],magic:[355,1210,.22,.07,'sine'],
   hop:[170,450,.13,.06,'sine'],gem:[660,1520,.17,.075,'sine'],bump:[275,75,.18,.1,'triangle'],whoosh:[430,135,.19,.05,'triangle']
- }[type]
- osc.type=wave;osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+len)
- gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(level,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+len)
- osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+len+.01)
+}
+const waves=new Map()
+// Render the short combat effects as PCM once for the native player. Keep them
+// local so the exact same sound test and battles also work in airplane mode.
+function wave(type){
+ if(waves.has(type))return waves.get(type)
+ const [a,b,len,level,shape]=type==='quiet'?[1,1,.04,0]:effectSounds[type]
+ const rate=22050,n=Math.round(len*rate),buffer=new ArrayBuffer(44+n*2)
+ const view=new DataView(buffer)
+ const put=(at,text)=>{for(let i=0;i<text.length;i++)view.setUint8(at+i,text.charCodeAt(i))}
+ put(0,'RIFF');view.setUint32(4,36+2*n,true);put(8,'WAVEfmt ')
+ view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true)
+ view.setUint32(24,rate,true);view.setUint32(28,rate*2,true)
+ view.setUint16(32,2,true);view.setUint16(34,16,true);put(36,'data');view.setUint32(40,n*2,true)
+ let phase=0
+ for(let i=0;i<n;i++){
+  phase+=a*Math.pow(b/a,i/n)/rate
+  const amp=level*Math.min(1,i/(.012*rate))*Math.pow(1-i/n,2)
+  const value=shape==='triangle'?1-4*Math.abs(phase%1-.5):Math.sin(2*Math.PI*phase)
+  view.setInt16(44+i*2,Math.round(32767*amp*value),true)
+ }
+ const url='data:audio/wav;base64,'+btoa(String.fromCharCode(...new Uint8Array(buffer)))
+ waves.set(type,url)
+ return url
+}
+function soundFX(type){
+ if(!data.sound||document.hidden)return
+ function blocked(){if(box.open)soundNote('Efekt se nepodařilo přehrát. Zkus druhý přehrávač.')}
+ function native(fail){
+  if(!window.Audio)return fail()
+  try{playMedia(wave(type),true,()=>data.sound&&!document.hidden,()=>{},fail)}catch{fail()}
+ }
+ function web(fail){
+  try{
+   const ctx=wakeContext()
+   if(!ctx||ctx.state!=='running')return fail()
+   const t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain()
+   const [a,b,len,level,shape]=effectSounds[type]
+   osc.type=shape;osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+len)
+   gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(level,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+len)
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+len+.01)
+  }catch{fail()}
+ }
+ if(mediaMode())native(()=>web(blocked))
+ else web(()=>native(blocked))
 }
 function newDuel(n){
  const d=data.difficulty,m=modes[d],pet=data.pet
@@ -659,10 +887,7 @@ function newDuel(n){
 function beginFight(){
  if(!active()||task().k!=='duel'||!['ready','lost'].includes(task().phase))return
  stopFight();hush()
- if(data.sound)try{
-  const Audio=window.AudioContext||window.webkitAudioContext
-  if(Audio){fxBus??=new Audio();if(fxBus.state==='suspended')fxBus.resume().catch(()=>{})}
- }catch{}
+ if(data.sound)wakeVoice(true)
  const q=newDuel(run.n)
  run.tasks[run.step]=q;q.phase='live';paint();animateFight(q)
 }
@@ -1313,7 +1538,12 @@ document.addEventListener('keydown',e=>{
  let q=task(),d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key)
  if(d>=0&&['maze','code'].includes(q.k)){e.preventDefault();act(q.k==='maze'?q.at+[-q.size,1,q.size,-1][d]:d)}
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();pauseGame()}})
+function onBackground(){
+ hush();pauseGame();resetPlayers()
+ if(appleTouch)resetContext()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onBackground()})
+window.addEventListener?.('pagehide',onBackground)
 function finish(){
  if(run.study)return finishStudy()
  const {n,i,miss,help,total}=run,time=Math.floor(total/1000),bonus=Math.max(0,Math.floor((90-time)/3)),num=run.tasks.length-1

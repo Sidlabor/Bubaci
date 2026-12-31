@@ -38,7 +38,11 @@ V Safari otevři hru, vyber Sdílet → Přidat na plochu a zapni Otevřít jako
 
 ## Zvuk
 
-Na obrázku nebo čísle chvíli podrž prst. Na počítači stačí najet myší. Reproduktor zopakuje zadání. V nastavení lze zvolit český a anglický hlas, které nabízí zařízení. Nahrané pokyny i slovíčka fungují offline po stažení hry.
+Na obrázku nebo čísle chvíli podrž prst. Na počítači stačí najet myší. Reproduktor zopakuje zadání. Nahrané pokyny i slovíčka fungují offline po stažení hry.
+
+V **Nastavení → Vyzkoušet zvuk** uslyšíš kouzlo, český pozdrav a anglický pozdrav. Pokud je hra ztlumená, tlačítko ji zároveň zapne. Na iPhonu a iPadu používá hra jako první přehrávač médií. Když nic neslyšíš, během ukázky zvyš hlasitost médií a zkontroluj připojená sluchátka. Pod **Neslyšíš zvuk?** vyber **Přepnout přehrávač a vyzkoušet**. Volba se na zařízení uloží.
+
+Hra nabízí stejné ukázky nahrávek na všech zařízeních. Seznam systémových hlasů se zobrazí jen po zvolení **Použít hlas zařízení** a závisí na telefonu nebo počítači. K nahrávkám se vrátíš přes **Zapnout ElevenLabs**.
 
 ### Hlasy ElevenLabs
 
@@ -60,6 +64,8 @@ Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš v
 ## Kontrola hry
 
 V kořeni projektu spusť `node tools/test-school.cjs`. Test bez knihoven a síťových požadavků simuluje výpravy, režimy školy, opakování a postup všemi 300 slovíčky na obou obtížnostech. Zkouší také nápovědy a obnovení hlavolamů.
+
+Příkaz `node tools/test-audio.cjs` ověří oba způsoby přehrávání na simulovaném iPhonu, iPadu a počítači, přerušení zvuku a výměnu kartiček. Hlasitost reproduktoru ověř přímo na zařízení.
 
 
 
