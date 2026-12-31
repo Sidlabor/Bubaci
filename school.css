@@ -245,3 +245,314 @@ button.schoolEntry{height:var(--size);padding:0 .78em;border-color:#a1ffe3;backg
 #voicePack>.hint b{color:#ffe7a4}
 #voicePack>.hint{line-height:1.45}
 
+/* Visual arithmetic */
+.mathPrefs{margin:.75em auto 0;padding:10px;background:#1f0e405c;border-radius:20px}
+.mathPrefs [role=switch]{background:none;border:none;box-shadow:none;padding:4px 8px;gap:12px;line-height:1.15;font-size:clamp(15px,1.9vw,19px)}
+.mathPrefs [role=switch] b{color:#e1cafa;border:1px solid #a87be1;border-radius:20px;padding:8px 12px;font-size:15px}
+.mathPrefs [aria-checked=true] b{background:#96f4d0;color:#113e44;border-color:#96f4d0}
+.bandLevels{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:15px;margin-top:8px}
+.bandLevels b{color:#ffe187;white-space:nowrap}
+.mathPrefs .hint{font-size:14px;line-height:1.4;margin:8px auto 0}
+.schGrid.showMath{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1vw,12px);margin-bottom:20px}
+.mathCard{display:flex;flex-direction:column;justify-content:space-between;border:2px solid #ffc470;border-radius:21px;background:linear-gradient(165deg,#fff3cb,#ffc27a);box-shadow:0 4px #1c0c3d;overflow:hidden}
+.mathCard:nth-child(2){background:linear-gradient(165deg,#ffeaf7,#ddafff);border-color:#e3a8ff}
+.mathCard:last-child{background:linear-gradient(165deg,#d9fff3,#78dfd6);border-color:#8affe6}
+.mathCard button{background:none;box-shadow:none;border:0;border-radius:0;color:#32174f;padding:5px 2px}
+.mathCard>button{flex:auto;flex-direction:column;gap:4px;line-height:1.1;font-size:clamp(14px,2.1vw,21px)}
+.mathCard>div{display:flex}
+.mathCard>div button{font-size:25px;padding:0;flex:1;background:#ffffff63;border-top:2px solid #35154f32}
+.mathCard>div button+button{border-left:2px solid #35154f32}
+.mathCard button:hover,.mathCard button:focus-visible{background:#ffffffaf;scale:1}
+.mathArt{display:block;width:clamp(56px,12vw,86px);aspect-ratio:1}
+.mathArt .handArt{height:100%;width:100%;transform:rotate(-12deg)}
+.mathLab{width:min(97%,820px);--stage:clamp(138px,24dvh,310px);display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(8px,1.45dvh,18px)}
+.mathScene{width:100%;height:var(--stage);position:relative;isolation:isolate;display:grid;place-items:center;border:2px solid #9876d9;border-radius:26px;background:radial-gradient(ellipse at 50% 95%,#5b43ac,#231446 82%);box-shadow:inset 0 3px 8px #17092986}
+.mathScene.allDone{border-color:#78f3ce}
+.mathScene button{padding:0;background:none;box-shadow:none;border:0}
+.mathScene button:hover{scale:1}
+.mathScene button:active{scale:.97}
+.labControls{display:flex;gap:12px;align-items:center}
+.labControls button{color:#fff3bc;border-color:#ac8bed;min-height:clamp(48px,7dvh,78px);font-size:clamp(24px,3.8dvh,39px);line-height:1}
+.labStep{padding:5px 14px;gap:14px;min-width:clamp(134px,19vw,240px);background:linear-gradient(#704dc4,#502aa1)}
+.labStep strong{white-space:nowrap;font-size:.95em}
+.labStep .goalMarks{gap:4px}
+.labStep .goalMarks i{font-size:clamp(15px,2.3dvh,24px)}
+.allDone+.labControls .labStep{background:#125954;border-color:#74e9c2}
+.labReset{padding:0;width:clamp(48px,7dvh,78px);aspect-ratio:1;border-radius:50%}
+.quiz:has(.mathLab) #feedback{margin:0;min-height:1em}
+.quiz .mathAnswers{margin:6px auto}
+.quiz .mathAnswers .tile{min-width:clamp(60px,9vw,120px)}
+/* Orchard */
+.picnic{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-evenly;gap:1%;background:radial-gradient(ellipse at 12% 110%,#488568 8%,#2b735d 35%,transparent 36%),linear-gradient(170deg,#281852 15%,#4c357d 58%,#204c59);border-radius:inherit}
+.feedPet{width:26%;height:100%;align-items:center}
+.feedPet .monster{width:100%;height:94%}
+.orchard{position:relative;width:71%;height:94%;display:grid;place-items:center;max-width:calc(var(--stage)*2.65);font-size:clamp(25px,min(7.7vw,6.6dvh),74px);color:#afffdf}
+.orchard .treeApple,.orchard .bite{display:grid;place-items:center;position:absolute;top:var(--y);left:var(--x);transform:translate(-50%,-50%);width:calc(100% / var(--cols));height:49%;line-height:1;font-size:inherit;filter:drop-shadow(0 4px 1px #1a103867)}
+.orchard .treeApple b{position:absolute;top:56%;left:55%;font-size:.52em;padding:4px;background:#89ffd9;border:2px solid #1e2949;color:#152957;min-width:1.55em;border-radius:50%}
+.orchard .bite{animation:biteApple .46s ease-in both;pointer-events:none;z-index:2}
+@keyframes biteApple{45%{top:18%}90%,100%{top:54%;left:-17%;transform:translate(-50%,-50%) scale(.12) rotate(-160deg)}100%{opacity:0}}
+.chew .monster{animation:crunch .38s .26s ease-in-out}
+@keyframes crunch{40%{transform:rotate(8deg) scale(1.09,.92)}70%{transform:rotate(-4deg) scale(.97,1.06)}}
+/* Fingers */
+.hands{position:absolute;width:100%;height:100%;gap:min(2vw,24px)}
+.hands .handArt{height:96%;width:44%;max-width:calc(var(--stage)*.73);filter:drop-shadow(0 5px 1px #160c3655)}
+.hands .side1{transform:scaleX(-1)}
+.flexDigit{transform-origin:center 83px;animation:openFinger .32s ease-out}
+.bentDigit.flexDigit{animation-name:bendFinger}
+@keyframes openFinger{0%{transform:scaleY(.12)}76%{transform:scaleY(1.09)}}
+@keyframes bendFinger{0%{transform:scaleY(-1.75)}78%{transform:scaleY(1.1)}}
+/* A fixed number line. Stones are also spoken when tapped. */
+.river{position:absolute;inset:0;padding:0 3%;background:radial-gradient(ellipse at 55% 110%,#289999 6%,#204b7c 43%,transparent 44%),linear-gradient(#231849,#493d92);border-radius:inherit}
+.stones{position:absolute;inset:auto 3% 6%;display:flex;align-items:center}
+.stones:before{content:'';position:absolute;inset:45% 3% auto;height:4px;background:#c9e6ff99;border-radius:10px}
+.lily{flex:1;z-index:1;position:relative;min-width:0}
+.lily .listen{color:#251646;background:#c9dcf9;width:min(94%,62px);height:clamp(40px,6dvh,64px);font-size:clamp(15px,3.7vw,34px);line-height:1;border-radius:48% 42% 48% 36%;box-shadow:inset 0 -4px 0 #6452a644,0 3px #241849}
+.passed .listen{background:#74e2c5}
+.startPad .listen{background:#ffcf78}
+.here .listen{color:#142645;background:#a5ff7b;box-shadow:0 0 0 2px #f3ffb3,0 4px 0 #156565}
+.river .jumper{position:absolute;bottom:calc(7% + clamp(40px,6dvh,64px));width:clamp(50px,19%,140px);height:60%;z-index:2;transform:translateX(-50%)}
+.jumper .monster{width:100%;height:100%}
+.way{position:absolute;right:4%;top:3%;font-size:clamp(26px,5dvh,75px);line-height:1;color:#ffe58a;pointer-events:none}
+.leftWay{right:auto;left:4%}
+.leap{animation:frogLeap .43s ease-in-out}
+@keyframes frogLeap{0%{left:var(--from)}47%{transform:translate(-50%,-30%) rotate(9deg)}85%{transform:translate(-50%,3%) scale(1.04,.94)}}
+@media(max-aspect-ratio:9/10){
+ .mathLab{--stage:clamp(128px,23dvh,294px);width:100%}
+ .quiz .mathAnswers .tile{min-width:clamp(54px,18vw,100px)}
+ .quiz .mathAnswers .hearOption{min-width:clamp(67px,22vw,115px)}
+ .labStep .goalMarks{gap:2px}
+ .labStep{padding:5px 8px;gap:6px}
+ .labControls{gap:7px}
+}
+@media(max-height:700px){
+ .quiz:has(.mathLab){gap:4px;padding-block:6px}
+ .quiz:has(.mathLab) .topic{display:none}
+ .quiz:has(.mathLab) .equation,.quiz:has(.mathLab) h2{margin:0}
+ .quiz:has(.mathLab) .approve{padding:2px}
+ .quiz:has(.mathLab) .approve button{min-height:44px}
+ .mathLab{--stage:clamp(112px,20dvh,140px)}
+ .quiz .mathAnswers{margin:4px auto}
+}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .mathLab{--stage:clamp(100px,32dvh,166px);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+ .labControls,.labStep{flex-direction:column;gap:4px}
+ .labStep{min-width:96px;padding:4px 6px}
+ .labStep .goalMarks{gap:2px}
+ .labStep .goalMarks i{font-size:13px}
+ .labControls button{font-size:21px;min-height:44px}
+ .labReset{width:44px}
+ .quiz:has(.mathLab) .equation{font-size:min(6.7dvh,33px)}
+ .quiz:has(.mathLab) .hearPrompt{min-height:25px}
+ .quiz:has(.mathLab) .approve{padding:0}
+ .quiz:has(.mathLab) .mathAnswers{margin:3px auto}
+ .quiz:has(.mathLab) .tiles .hearOption{min-height:50px;padding:5px 6px 6px;font-size:23px}
+ .lily .listen{font-size:18px}
+ .river .jumper{height:52%}
+}
+@media(prefers-reduced-motion:reduce){
+ .chew .monster,.leap,.flexDigit{animation:none}
+ .orchard .bite{display:none}
+}
+
+/* Display learning material in print capitals, never alter speech or answer keys. */
+.quiz,.wordBook,.report,.bookTools input,.voiceDemo button,.alphabetLink,.allLetters{text-transform:uppercase}
+.quiz button,.wordBook button,.report button,.voiceDemo button,.alphabetLink button{text-transform:inherit}
+.alphabetLink{width:100%;padding:10px 6px;background:linear-gradient(140deg,#ffeeb3,#ffcd69);color:#3a1c53;border-color:#ffc153;font-size:clamp(17px,3vw,26px);gap:.6em}
+.alphabetLink .abcMark{font-size:.77em}
+.alphabetLink small{font-size:.7em}
+.allLetters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,1vw,12px);padding:4px 0}
+.allLetters button,.letterFront,.quiz .letterTile{position:relative;padding:0;min-width:0;background:linear-gradient(#fffbe2,#ffdb8d);border:2px solid #ffc361;box-shadow:0 4px #211236,inset 0 -5px #c085393c;color:#362049;font-family:Arial,sans-serif;font-weight:900;line-height:1.18}
+.allLetters button{font-size:clamp(24px,5vw,47px);height:clamp(47px,min(11.5vw,10dvh),90px);border-radius:16px}
+.allLetters .hasStar{background:linear-gradient(#bafff0,#73ddbe);border-color:#65d8ad}
+.hasStar small{position:absolute;top:-3px;right:0;font-size:16px;color:#ffdd47;-webkit-text-stroke:1px #833f41}
+.learnLetter{display:flex;width:min(98%,960px);align-items:stretch;justify-content:center;gap:clamp(10px,2vw,26px);margin:1vh 0;--cardH:min(41dvh,31vw,440px)}
+.learnLetter button{width:46%;min-width:0;height:var(--cardH);border-radius:clamp(20px,3vw,42px)}
+.letterFront{font-size:calc(var(--cardH)*.72);position:relative;padding-top:.03em}
+.letterFront.doubleGlyph{font-size:calc(var(--cardH)*.45)}
+.letterFront .icon{position:absolute;top:6%;left:6%;width:clamp(20px,4dvh,46px);height:auto;color:#673c93}
+.letterWord{flex-direction:column;gap:7%;padding:6px;background:#d7fff1;color:#322557;box-shadow:0 4px #211236,inset 0 -6px #7cddc7;border:3px solid #8aebce;font-size:clamp(25px,min(4.9vw,6.7dvh),66px)}
+.letterWord span{line-height:1.12;font-size:calc(var(--cardH)*.46)}
+.letterWord b{letter-spacing:.025em;white-space:nowrap;line-height:1.24}
+.letterWord mark{color:#a62358;background:#ffdd68;border-radius:6px;box-shadow:0 .06em #e6933f}
+.letterGo{font-size:clamp(18px,3dvh,32px)}
+.recall{display:flex;align-items:center;gap:24px}
+.recall button{font-size:clamp(32px,8dvh,98px);padding:.12em .35em}
+.recall .repeatLetter{background:#ffde85;color:#452465;border-radius:50%;aspect-ratio:1;padding:.28em}
+.recall .repeatLetter .icon{width:1em;height:1em}
+.quiz .letterTile{font-size:clamp(44px,min(9vw,14dvh),156px);width:min(14vw,20dvh,218px);height:min(16vw,23dvh,240px);border-radius:22px}
+.quiz .letterTile.hearOption{padding:10px 0 0}
+.quiz .letterTile.doubleGlyph{font-size:clamp(28px,min(6.7vw,10dvh),103px)}
+.quiz .letterTile.chosen{background:#9df2d5;border-color:white;box-shadow:0 0 0 4px #41eac9,0 6px #152c4b}
+/* Scale the actual objects in the available play area. */
+@media(min-height:551px){
+ .arena .quiz{--font:min(5.5vw,7.6dvh,88px);--unit:min(11.5vw,13.2dvh,152px)}
+ .quiz .bigPic,.quiz .cuePic{font-size:min(21dvh,19vw,234px)}
+ .quiz .hearPrompt{font-size:clamp(20px,min(3.2vw,4.2dvh),52px)}
+ .quiz .hearOption:not(.letterTile):not(.pickEN){min-height:clamp(75px,12dvh,150px);min-width:clamp(75px,10vw,145px)}
+ .quiz .choiceChip:not(.fruit),.quiz .speaker,.quiz .piece,.play-phrase .quiz p{font-size:clamp(23px,min(3.2vw,4.6dvh),48px)}
+ .quiz .choiceChip.fruit{font-size:min(8vw,11dvh,100px)}
+ .quiz .tale{font-size:clamp(21px,min(2.6vw,3.8dvh),41px)}
+ .quiz .clock{width:min(35dvh,350px);font-size:clamp(17px,2.7dvh,30px);margin:0 auto}
+ .quiz .polygon{width:min(32dvh,360px)}
+ .quiz .puzzleGrid:not(.pipes){width:min(95%,52dvh,calc(166px * var(--cells)))}
+ .quiz .puzzleGrid.pipes{width:min(90%,49dvh,470px)}
+ .quiz .puzzleCell{font-size:clamp(25px,min(5vw,7dvh),65px)}
+ .quiz .shade{width:min(27dvh,33vw,310px)}
+ .quiz .beads i{width:clamp(18px,2.6vw,38px);height:auto;aspect-ratio:1}
+ .quiz .dish,.quiz .cauldron{font-size:clamp(32px,min(4.2vw,6.8dvh),76px)}
+ .quiz .counterToken{width:clamp(46px,min(7.5vw,9dvh),115px);font-size:clamp(31px,min(5.4vw,6.6dvh),82px)}
+ .quiz .countLab{width:min(98%,1000px)}
+ .quiz .mathLab{--stage:clamp(144px,26dvh,360px);width:min(98%,930px)}
+ .quiz .enCard{margin:0;grid-template-columns:minmax(0,1fr)}
+ .quiz .enFlip{width:min(100%,65dvh,820px);font-size:clamp(23px,3.9dvh,51px);padding:10px 12px 14px;overflow-wrap:anywhere}
+ .quiz .enFlip>*{max-width:100%}
+ .quiz .enPic{font-size:min(23dvh,24vw,260px)}
+ .quiz .enBoard,.quiz .pairEN{width:min(98%,95dvh,1040px)}
+ .quiz .enBoard .pickEN,.quiz .pairTile{font-size:clamp(40px,min(8vw,11dvh),118px);min-height:clamp(78px,15dvh,172px)}
+ .quiz .pairTile b{font-size:clamp(15px,min(2vw,3.2dvh),32px)}
+ .quiz .enCue,.quiz .subtle{font-size:clamp(16px,2.3dvh,25px)}
+ .quiz .steps,.quiz .focusLine,.quiz .enPrompt{margin:.12em auto}
+ .quiz .sequence .slot{min-width:1.15em}
+ .quiz .tiles{margin:.18em auto}
+ .quiz .compact .tile{min-width:44px;width:min(9vw,11dvh);font-size:min(4.7vw,6.5dvh)}
+ .quiz .tiles.equation{margin:.04em auto}
+ .quiz .mathAnswers{margin:6px auto}
+ .quiz .approve{padding:3px}
+ .wordBook{grid-template-columns:repeat(auto-fill,minmax(min(158px,47%),1fr))}
+ .wordBook button{font-size:17px}
+}
+@media(max-aspect-ratio:9/10){
+ .arena .quiz{--font:min(11vw,6.5dvh,72px);--unit:min(22vw,11dvh,142px)}
+ .quiz .enPic,.quiz .cuePic,.quiz .bigPic{font-size:min(38vw,19dvh,200px)}
+ .quiz .mathLab{--stage:clamp(125px,24dvh,295px);width:100%}
+ .quiz .counterToken{width:min(15.1vw,8dvh);min-width:44px;font-size:min(10.3vw,5.8dvh)}
+ .quiz .grid4 .tile{width:min(19.2vw,9dvh);height:min(19.2vw,9dvh);font-size:min(10vw,5.6dvh)}
+ .quiz .compact .tile{width:min(17vw,9dvh);font-size:min(9vw,5.7dvh)}
+ .quiz .hearOption:not(.letterTile):not(.pickEN){min-height:clamp(67px,10dvh,114px);min-width:min(20vw,110px)}
+ .quiz .compact .tile.hearOption{min-width:min(17vw,96px)}
+ .quiz .choiceChip:not(.fruit),.quiz .speaker,.quiz .piece,.play-phrase .quiz p{font-size:clamp(19px,5.6vw,36px)}
+ .quiz .choiceChip.fruit{font-size:min(13vw,78px)}
+ .quiz .tale{font-size:clamp(17px,4.7vw,35px)}
+ .quiz .enBoard .pickEN,.quiz .pairTile{font-size:clamp(36px,min(13vw,8dvh),85px);min-height:min(22vw,13dvh)}
+ .quiz .pairTile b{font-size:clamp(13px,3.9vw,24px)}
+ .quiz .pairEN:has(:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quiz .pairEN:has(:nth-child(7)) .pairTile{min-height:9dvh;font-size:min(11vw,6dvh)}
+ .quiz .equation{font-size:min(11vw,6dvh)}
+ .quiz .enFlip{font-size:clamp(21px,min(6.5vw,3.8dvh),38px)}
+ .quiz .enFlip strong{font-size:1.25em}
+ .quiz .enFlip .icon{width:26px;height:26px}
+ .quiz .hearPrompt{font-size:clamp(18px,5.1vw,36px)}
+ .quiz .enPrompt,.quiz .focusLine{font-size:clamp(24px,6.9vw,46px)}
+ .learnLetter{--cardH:min(25dvh,47vw);width:100%;gap:8px}
+ .letterWord{font-size:min(5.4vw,31px)}
+ .letterFront{font-size:calc(var(--cardH)*.63);padding-top:.14em}
+ .letterWord span{font-size:calc(var(--cardH)*.49)}
+ .letterFront.doubleGlyph{font-size:calc(var(--cardH)*.41)}
+ .quiz .letterTile{width:min(25.5vw,157px);height:min(31vw,180px);font-size:min(16vw,96px);border-radius:18px}
+ .quiz .letterTile.doubleGlyph{font-size:min(12vw,71px)}
+ .quiz .letterChoices:has(:nth-child(4)) .letterTile{width:34%}
+ .recall button{font-size:clamp(30px,min(14vw,7dvh),78px)}
+ .allLetters{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .allLetters button{border-radius:11px;font-size:clamp(20px,6vw,40px)}
+}
+@media(max-height:700px){
+ .quiz .tiles.equation{margin:0}
+ .quiz .mathLab{--stage:clamp(120px,20dvh,140px)}
+ .quiz .approve button{padding:2px;min-height:44px}
+}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .quiz .mathLab{--stage:clamp(100px,32dvh,166px)}
+ .quiz .enPic,.quiz .cuePic,.quiz .bigPic{font-size:clamp(45px,16dvh,85px)}
+ .quiz .choiceChip{font-size:20px;min-height:45px}
+ .quiz .enFlip{font-size:18px;width:min(100%,65vw)}
+ .quiz .enFlip strong{font-size:1.3em}
+ .quiz .enFlip .icon{width:22px;height:22px}
+ .quiz .steps,.quiz .focusLine,.quiz .enPrompt{margin:2px auto}
+ .quiz .enBoard,.quiz .pairEN{margin:3px auto;gap:5px}
+ .quiz .enBoard .pickEN,.quiz .pairTile{font-size:min(6.6vw,11dvh);min-height:15dvh}
+ .letterWord{font-size:min(4vw,6dvh)}
+ .learnLetter{--cardH:45dvh}
+ .quiz .letterTile{height:25dvh;width:15vw}
+}
+
+/* Keep longer questions and wrapped answers on screen together. */
+.quiz p,.quiz .speaker,.quiz .cuePic,.quiz .enPrompt{margin-block:0}
+.quiz .enPrompt .listen,.quiz .tale .listen{max-width:100%;display:inline-block}
+.quiz .starTrio{display:block;font-size:min(.56em,20vw,9dvh);white-space:nowrap}
+.play-talk .quiz .cuePic,.play-phrase .quiz .cuePic{font-size:min(28vw,15dvh,176px)}
+.quiz .puzzleGrid.pipes{width:min(calc(100% - 5em),49dvh,470px)}
+.quiz .compact .tile.doubleGlyph{font-size:min(3.7vw,5dvh);padding-inline:0}
+.quiz .letterFront.doubleGlyph{font-size:min(12vw,18dvh)}
+.quiz .mathScene .jumper{width:clamp(54px,23%,156px)}
+.quiz .river{overflow:hidden}
+.quiz .river .jumper{height:64%;bottom:calc(6% + clamp(40px,6dvh,64px))}
+.quiz .lily .listen{font-size:clamp(15px,min(3.9vw,4dvh),34px)}
+.quiz .orchard{font-size:clamp(27px,min(9.4vw,7.6dvh),90px)}
+.quiz .sequence{font-size:min(4.5vw,7dvh)}
+.play-sudoku .quiz .puzzleGrid{width:min(92%,44dvh,530px)}
+.play-sudoku .quiz .choiceChip.fruit{font-size:min(10vw,8dvh)}
+.play-phrase .quiz .tiles,.play-talk .quiz .tiles{gap:9px}
+.play-phrase .quiz .tiles .choiceChip,.play-talk .quiz .tiles .choiceChip{min-height:clamp(56px,9dvh,105px)}
+.play-phrase .quiz .piece{font-size:min(4.6vw,3.8dvh)}
+.play-phrase .quiz .hearOption,.play-talk .quiz .hearOption{padding-inline:7px}
+.play-phrase .quiz .hearOption .icon,.play-talk .quiz .hearOption .icon{width:14px;height:14px}
+@media(min-aspect-ratio:9/10) and (min-height:551px){
+ .quiz:has(.mathLab){padding-block:10px;gap:clamp(3px,.7dvh,9px)}
+ .quiz:has(.mathLab) h2{margin-block:0}
+ .quiz:has(.mathLab) .equation{font-size:min(6vw,8dvh)}
+ .quiz .letterFront.doubleGlyph{font-size:min(13vw,18dvh)}
+ .play-phrase .quiz .piece{font-size:min(2.6vw,4dvh)}
+}
+@media(max-aspect-ratio:9/10){
+ .quiz .sequence{font-size:min(8vw,4.6dvh)}
+ .quiz .letterFront.doubleGlyph{font-size:min(19vw,10dvh)}
+ .play-phrase .quiz .tiles .choiceChip,.play-talk .quiz .tiles .choiceChip{min-height:clamp(51px,8dvh,90px);font-size:min(5.1vw,3.3dvh);padding:12px 8px 5px}
+ .play-phrase .quiz .piece{font-size:min(4.5vw,3dvh);padding:5px}
+ .quiz .compact .tile.doubleGlyph{font-size:min(7vw,4.9dvh)}
+ .quiz .enFlip{max-width:100%;overflow-wrap:normal}
+ .play-talk .quiz .enPrompt{font-size:min(6vw,3.5dvh)}
+ .play-talk .quiz .answerPic{font-size:1.26em}
+ .quiz .mathScene .lily .listen{font-size:clamp(15px,4.3vw,31px)}
+}
+@media(max-aspect-ratio:9/10) and (max-height:740px){
+ .arena .quiz{gap:5px;padding-block:8px}
+ .quiz .cuePic,.quiz .bigPic{font-size:min(32vw,16dvh)}
+ .quiz .topic{display:none}
+ .quiz h2{margin-block:0}
+ .quiz .hearPrompt{min-height:38px}
+ .quiz .enFlip{font-size:clamp(17px,5.8vw,26px)}
+ .quiz .enPic{font-size:min(34vw,17dvh)}
+ .quiz .tiles:has(.hearOption){gap:9px}
+ .quiz .tale{line-height:1.21;padding:8px}
+ .quiz .approve{padding:1px}
+ .play-talk .quiz .cuePic,.play-phrase .quiz .cuePic{font-size:10dvh}
+ .play-talk .quiz .tiles .choiceChip,.play-phrase .quiz .tiles .choiceChip{min-height:48px}
+ .play-sudoku .quiz .puzzleGrid{width:min(83%,39dvh)}
+}
+@media(max-height:550px) and (min-aspect-ratio:9/10){
+ .quiz .river .jumper{height:55%}
+ .quiz .letterFront.doubleGlyph{font-size:min(14vw,20dvh)}
+ .quiz .compact .tile.doubleGlyph{font-size:22px}
+ .play-phrase .quiz .tiles .choiceChip,.play-talk .quiz .tiles .choiceChip{min-height:42px}
+ .play-phrase .quiz .piece{font-size:16px}
+ .play-phrase .quiz .cuePic,.play-talk .quiz .cuePic{font-size:13dvh}
+}
+
+.quiz .control button{font-size:clamp(20px,min(3.6vw,4.7dvh),44px)}
+.play-change .arena .quiz{gap:clamp(3px,.7dvh,9px);padding-block:10px}
+.play-change .quiz h2{margin-block:0}
+.quiz .letterFront,.quiz .letterTile{font-family:Arial,'Segoe UI',sans-serif}
+.play-line .quiz .sequence,.play-order .quiz .sequence{font-size:clamp(24px,min(8.7vw,7.8dvh),92px)}
+@media(max-aspect-ratio:9/10){
+ .play-line .quiz .sequence{font-size:min(8.3vw,5dvh)}
+ .play-spell .quiz .sequence{font-size:min(7vw,5dvh)}
+ .quiz .letterFront.doubleGlyph{font-size:min(18vw,10dvh)}
+ .quiz .letterWord b{letter-spacing:0}
+}
+@media(min-height:551px) and (min-aspect-ratio:9/10){
+ .play-talk .arena .quiz{gap:clamp(4px,.7dvh,8px);padding-block:10px}
+ .play-talk .quiz h2{margin-block:0}
+ .play-talk .quiz .tiles .choiceChip{font-size:clamp(20px,min(2.6vw,4dvh),44px)}
+ .play-talk .quiz .tiles:has(.hearOption){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44%,400px),1fr))}
+ .play-talk .quiz .choiceChip:last-child:nth-child(odd){grid-column:1/-1}
+}

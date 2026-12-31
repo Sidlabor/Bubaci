@@ -3,7 +3,7 @@ let timer
 function dummy(){return {classList:{add(){},remove(){},contains(){return false}},close(){this.open=false},showModal(){this.open=true},append(){},insertAdjacentHTML(){},innerHTML:''}}
 const items={},document={querySelector:id=>items[id]??=dummy(),querySelectorAll:()=>Array.from({length:5},dummy),getElementById:id=>document.querySelector('#'+id),body:dummy(),addEventListener(){}}
 let mock={document,console,assert,Image:class {},window:{},setTimeout:(fn,t)=>{if(t!==2700)timer=fn},flush:()=>timer(),clearTimeout(){},matchMedia:()=>({matches:false}),performance,localStorage:{getItem(){},setItem(k,v){JSON.parse(v)}},fs,dummy}
-vm.runInNewContext(['art.js','lexicon.js','school.js','game.js'].map(x=>fs.readFileSync(require('node:path').join(__dirname,'..',x),'utf8')).join('\n')+`
+vm.runInNewContext(['art.js','lexicon.js','letter-audio.js','school.js','game.js'].map(x=>fs.readFileSync(require('node:path').join(__dirname,'..',x),'utf8')).join('\n')+`
 assert(game.innerHTML.includes("krecak_A.png"))
 openBook();assert.equal(lexicon.length,300);assert.equal(wordById.size,300);assert.equal((document.getElementById('bookList').innerHTML.split('speakWord(')||[]).length,301);closeBox();assert.deepEqual(byTopic.map(x=>x.length),[30,12,20,25,25,20,12,20,20,25,25,20,25,10,11])
 const visited=new Set()
@@ -26,6 +26,7 @@ function solveOne(){
   const i=q.list.findIndex((w,j)=>!q.taken.includes(j));act(i);act(q.list.lastIndexOf(q.list[i]));break
  }
  assert(q.deck.includes(q.answer));assert(seen(q.answer));click(q.answer);break
+ case 'cases':if(q.show){quizLetter();return}click(q.answer);break
  case 'talk':case 'phrase':if(q.show){phraseNext();return}click(k==='talk'?q.answer:q.seq[q.pos]);break
  case 'share':for(let j=0;j<q.piles.length;j++)for(let m=0;m<q.goal;m++)act(j);break
  case 'switches':case 'trail':case 'pipes':puzzleHint();assert(Number.isInteger(q.highlight));act(q.highlight);break

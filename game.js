@@ -14,16 +14,48 @@ function speechRate(lang){
  const rate=data[lang==='en'?'paceEN':'paceCS']??data.pace
  return Number.isFinite(rate)&&rate>=.7&&rate<=1.2?rate:1
 }
-function scaled(max,min=1){return Math.max(min,Math.round(max*data.level/100))}
+function scaled(max,min=1,percent=data.level){return Math.max(min,Math.round(max*percent/100))}
+const mathBands={plus:'Sčítání',minus:'Odčítání',other:'Další matematika'}
+const mathKey=(band,h)=>Number(h)+'-'+band
+function mathLevel(band,h=data.hard){
+ if(!band||data.autoMath===false)return data.level
+ const last=data.mathProgress?.[mathKey(band,h)]?.level
+ return Math.min(data.level,levels.includes(last)?last:h?60:40)
+}
+// Only a finished problem counts. Listening, replay and time taken never count as a miss.
+function recordMath(q){
+ if(!q.mathBand||data.autoMath===false||q.scored)return
+ q.scored=true
+ const key=mathKey(q.mathBand,data.hard),level=q.mathLevel
+ const history=data.mathProgress??={}
+ const recent=(history[key]?.recent||'').slice(-2)+(q.wrong?'0':'1')
+ const change=recent==='111'?20:recent.split('0').length>2?-20:0
+ history[key]={level:Math.max(40,Math.min(data.level,level+change)),recent:change?'':recent}
+ save()
+}
 function setLevel(percent){
  if(!levels.includes(percent))return
- data.level=percent;save()
+ data.level=percent
+ for(const result of Object.values(data.mathProgress||{})){
+  if(result.level>percent){result.level=percent;result.recent=''}
+ }
+ refreshLevel()
+}
+function toggleMath(){
+ data.autoMath=data.autoMath===false
+ refreshLevel()
+}
+function refreshLevel(){
+ save()
  document.getElementById('taskLevel').innerHTML=levelPanel()
 }
 function levelPanel(){
- const n=scaled(data.hard?20:10)
+ const auto=data.autoMath!==false
+ const bands=Object.entries(mathBands).map(([k,name])=>'<span>'+name+' <b>'+mathLevel(k)+' %</b></span>').join('')
+ const info=auto?'Po třech úlohách bez chyby přidáme 20 bodů. Po chybě ve dvou z posledních tří úloh ubereme 20 bodů. Strop je '+data.level+' %.':'Sčítání a odčítání do '+scaled(data.hard?20:10)+'. Obtížnost měníš ručně.'
  return '<div class="choices levelChoices">'+levels.map(v=>btn('setLevel('+v+')',v+' %','',data.level===v?'on':'')).join('')+
-  '</div><p class="hint">Sčítání a odčítání do <b>'+n+'</b> · '+(data.level===100?'běžná náročnost':'menší čísla a kratší řady')+'</p>'
+  `</div><div class="mathPrefs"><button role="switch" aria-checked="${auto}" onclick="toggleMath()">Automatická obtížnost matematiky <b>${auto?'Zapnuto':'Vypnuto'}</b></button>
+  ${auto?'<div class="bandLevels">'+bands+'</div>':''}<p class="hint">${info}</p></div>`
 }
 function speedPanel(lang){
  const title=lang==='en'?'Angličtina':'Čeština',rate=speechRate(lang)
@@ -110,7 +142,7 @@ const nums='nula jedna dva tři čtyři pět šest sedm osm devět deset jedená
 const letters={B:'bé',C:'cé',Č:'čé',D:'dé',F:'ef',G:'gé',H:'há',J:'jé',K:'ká',L:'el',M:'em',N:'en',P:'pé',R:'er',Ř:'eř',S:'es',Š:'eš',T:'té',V:'vé',Z:'zet',Ž:'žet',Y:'ypsilon'}
 for(const w of lexicon)if(![1,2].includes(w.cat))dict[w.glyph]??=w.cs
 for(const w of czechWords)dict[w.g]??=w.text.toLowerCase()
-Object.assign(letters,{'Ď':'ďé','Ť':'ťé','Ň':'eň','Á':'dlouhé á','É':'dlouhé é','Ě':'é s háčkem','Í':'dlouhé měkké í','Ó':'dlouhé ó','Ú':'ú s čárkou','Ů':'ů s kroužkem','Ý':'dlouhé ypsilon','X':'iks','W':'dvojité vé'})
+Object.assign(letters,{CH:'chá',Q:'kvé','Ď':'ďé','Ť':'ťé','Ň':'eň','Á':'dlouhé á','É':'dlouhé é','Ě':'é s háčkem','Í':'dlouhé měkké í','Ó':'dlouhé ó','Ú':'ú s čárkou','Ů':'ů s kroužkem','Ý':'dlouhé ypsilon','X':'iks','W':'dvojité vé'})
 const label=x=>dict[x]||nums[x]||letters[x]||String(x).toLowerCase()
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 const readAttr=(t,en='')=>`data-say="${esc(t)}" data-en="${esc(en)}"`
@@ -442,7 +474,7 @@ async function playWebClip(b64,current,next,fail,rate){
  }catch{end(fail)}
 }
 function playClip(b64,current,next,fallback,rate=1){
- const media=fail=>playMedia('data:audio/mpeg;base64,'+b64,false,current,next,fail,rate)
+ const media=fail=>playMedia((b64.startsWith('UklGR')?'data:audio/wav;base64,':'data:audio/mpeg;base64,')+b64,false,current,next,fail,rate)
  const web=fail=>playWebClip(b64,current,next,fail,rate)
  if(!window.Audio)return web(fallback)
  if(mediaMode()||!fxBus||rate!==1&&!data.audioMode)media(()=>web(fallback))
@@ -480,12 +512,13 @@ function readNumber(n){
 }
 const cleanSpoken=s=>s.toLowerCase().normalize('NFC').replace(/[.,!?;:“”„…·–✦]+/g,' ').replace(/\s+/g,' ').trim()
 let speechIndex=null
+const letterClips=typeof letterAudio==='undefined'?{}:letterAudio
 function voiceParts(text,lang,pack){
  const whole=[[text,lang]]
- if(!pack||!text||pack.clips[clipKey(lang,text)]||lang!=='cs')return whole
+ if(!pack||!text||letterClips[clipKey(lang,text)]||pack.clips[clipKey(lang,text)]||lang!=='cs')return whole
  if(speechIndex?.pack!==pack){
   const keys=new Map()
-  for(const key of Object.keys(pack.clips)){
+  for(const key of [...Object.keys(pack.clips),...Object.keys(letterClips)]){
    if(!key.startsWith('cs|'))continue
    const phrase=key.slice(3),alias=cleanSpoken(phrase).replace(/\d+/g,n=>readNumber(+n))
    if(alias&&(!keys.has(alias)||alias===phrase))keys.set(alias,phrase)
@@ -520,7 +553,10 @@ function say(t,en='',force=false,after=''){
   if(!current())return
   if(!queue.length){reading=false;pendingVoice=null;return}
   const [sentence,lang]=queue.shift()
-  const b64=data.usePack&&voicePack?.clips[clipKey(lang,sentence)]
+  const id=clipKey(lang,sentence)
+  // Inside a compound prompt "a" is usually the conjunction, not the letter.
+  const isolated=id!=='cs|a'||clipKey('cs',t)===id||after===sentence
+  const b64=data.usePack&&(isolated&&letterClips[id]||voicePack?.clips[id])
   if(b64){
    reading=true
    playClip(b64,current,next,()=>{
@@ -637,7 +673,7 @@ function settings(){
  <h3>Rychlost výslovnosti</h3><div class="voiceChoices speeds">${speedPanel('cs')}${speedPanel('en')}</div>
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <p class="hint">U odpovědí s reproduktorem klepni pro poslech a potvrď zelenou fajfkou. Ostatní obrázky si poslechneš podržením prstu nebo najetím myší.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.4</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.5</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -681,7 +717,9 @@ function pathFor(n){
  const next=v?options[(v-1+n*7)%options.length]:extra
  route.splice(route.indexOf('duel')+(n%2?1:0),0,next)
  // Keep the story's post-fight reward task and put five distinct lessons before every encounter.
- const pool=['math','initial','odd','more','rhyme','line','feed','clap','shadow','hop','pairs','sort','order','detective','gap','turn','spell']
+ const demo=visualMath[(n+v)%visualMath.length]
+ if(route.indexOf('duel')<5&&!route.some(k=>visualMath.includes(k)))route.splice(route.indexOf('duel'),0,demo)
+ const pool=['cases','initial','odd','more','rhyme','line','feed','clap','shadow','hop','pairs','sort','order','detective','gap','turn','spell']
  for(let j=0;route.indexOf('duel')<5&&j<pool.length;j++){
   const k=pool[(n*5+v*3+j)%pool.length]
   if(!route.includes(k))route.splice(route.indexOf('duel'),0,k)
@@ -696,55 +734,61 @@ const animals=words.filter((_,i)=>![8,9,10,11,12,13,18,19].includes(i))
 const foods=['🥜','🍎','🥕','🍌','🍓','🧀']
 const palette=['🔴','🔵','🟢','🟡']
 function make(k,n,h,operation){
+ const arithmetic=k==='math'||visualMath.includes(k)
+ const mathBand=arithmetic?(k==='hamster'?'minus':operation||pick(['plus','minus'])):courseList(1).includes(k)?'other':null
+ const level=mathLevel(mathBand,h),scale=(max,min)=>scaled(max,min,level)
  let q={k,pos:0,taken:[],wrong:false,seq:[],list:[],msg:'',hint:'Zkus to ještě jednou.'}
+ if(mathBand)Object.assign(q,{mathBand,mathLevel:level})
+ if(arithmetic)q.sub=mathBand==='minus'
+ if(k==='cases')return makeLetter(q,h,operation)
+ if(visualMath.includes(k))return makeVisualMath(q,h)
  if(newGames[k])return makeExtra(q,h)
- const choice=(v,all)=>{q.answer=v;q.list=mix([v,...mix([...new Set(all)].filter(x=>x!==v)).slice(0,wrongCount(h))])}
- const w=['initial','spell'].includes(k)?(()=>{const x=pick(czechWords.filter(v=>v.text.length<=scaled(h?7:4,3)&&!v.text.includes('CH')));return [x.g,x.text]})():null
+ const choice=(v,all)=>options(q,v,all,h)
+ const w=['initial','spell'].includes(k)?(()=>{const x=pick(czechWords.filter(v=>v.text.length<=scale(h?7:4,3)));return [x.g,x.text]})():null
  switch(k){
- case 'feed':q.food=n===0?'🥜':n===7?'🥕':pick(foods);q.goal=rand(h&&data.level>=80?5:2,scaled(h?10:5,2));q.msg='Naplň misku.';q.say='Mám hlad! Dej mi do misky tolik kousků, kolik vidíš teček. Pak ťukni na fajfku.';break
+ case 'feed':q.food=n===0?'🥜':n===7?'🥕':pick(foods);q.goal=rand(h&&level>=80?5:2,scale(h?10:5,2));q.msg='Naplň misku.';q.say='Mám hlad! Dej mi do misky tolik kousků, kolik vidíš teček. Pak ťukni na fajfku.';break
  case 'hunt':{
- let set=mix([...symbols,...fruits.slice(1)]);q.goal=rand(2,scaled(h?5:3,2));q.answer=set.shift();q.list=mix([...Array(q.goal).fill(q.answer),...set.slice(0,(h?12:9)-q.goal)]);q.msg='Najdi všechny stejné obrázky.';q.say='Který obrázek hledáme? '+label(q.answer)+'. Najdi je všechny!';break}
+ let set=mix([...symbols,...fruits.slice(1)]);q.goal=rand(2,scale(h?5:3,2));q.answer=set.shift();q.list=mix([...Array(q.goal).fill(q.answer),...set.slice(0,(h?12:9)-q.goal)]);q.msg='Najdi všechny stejné obrázky.';q.say='Který obrázek hledáme? '+label(q.answer)+'. Najdi je všechny!';break}
  case 'english':return lesson(-1,0,h)
- case 'pairs':q.list=mix(mix([...symbols,...fruits.slice(1)]).slice(0,scaled(h?6:3,2)).flatMap(x=>[x,x]));q.face=[];q.msg='Najdi dvojice.';q.say='Otoč dvě kartičky. Kde se schovává stejný obrázek?';break
+ case 'pairs':q.list=mix(mix([...symbols,...fruits.slice(1)]).slice(0,scale(h?6:3,2)).flatMap(x=>[x,x]));q.face=[];q.msg='Najdi dvojice.';q.say='Otoč dvě kartičky. Kde se schovává stejný obrázek?';break
  case 'shadow':{
  q.choices=mix(times(17,i=>i)).slice(0,1+wrongCount(h));q.answer=pick(q.choices);q.list=q.choices;q.msg='Čí je to stín?';q.hint='Podívej se na uši, nožky a ocásek.';break}
  case 'initial':q.word=w;choice(w[1][0],Array.from('AEIOUKLMNPSTVRZŽŠ'));q.msg='Čím slovo začíná?';q.say=label(w[0])+'. Slyšíš první písmenko?';q.hint='Hledej písmenko '+label(q.answer)+'.';break
- case 'spell':q.word=w;q.seq=Array.from(w[1]);q.list=mix(q.seq);if(q.seq.join('')===q.list.join(''))q.list.push(q.list.shift());q.msg='Poskládej slovo.';q.say=label(w[0])+'. Vyber písmenka po pořádku.';break
+ case 'spell':q.word=w;q.seq=wordLetters(w[1]);q.list=mix(q.seq);if(q.seq.join('')===q.list.join(''))q.list.push(q.list.shift());q.msg='Poskládej slovo.';q.say=label(w[0])+'. Vyber písmenka po pořádku.';break
  case 'line':{
- let [a,b,c]=mix(symbols),pat=h&&data.level>60?pick([[a,b,c],[a,a,b],[a,b,b]]):[a,b];q.row=[...pat,...pat];q.list=mix([a,b,c]);q.seq=pat;q.msg='Prodluž řadu.';q.say='Podívej, jak se obrázky opakují. Jak bude řada pokračovat?';break}
- case 'hop':{let x=h?rand(1,scaled(12)):1,step=h&&data.level>=80?pick([1,2]):1;q.seq=times(scaled(h?5:4,3),i=>x+step*i);if(h&&pick([0,1]))q.seq.reverse();q.list=mix(q.seq);q.msg=q.seq[0]<q.seq[1]?'Od nejmenšího čísla.':'Od největšího čísla.';q.say='Přeskákej kameny. '+q.msg+' Začni číslem '+label(q.seq[0])+'.';break}
+ let [a,b,c]=mix(symbols),pat=h&&level>60?pick([[a,b,c],[a,a,b],[a,b,b]]):[a,b];q.row=[...pat,...pat];q.list=mix([a,b,c]);q.seq=pat;q.msg='Prodluž řadu.';q.say='Podívej, jak se obrázky opakují. Jak bude řada pokračovat?';break}
+ case 'hop':{let x=h?rand(1,scale(12)):1,step=h&&level>=80?pick([1,2]):1;q.seq=times(scale(h?5:4,3),i=>x+step*i);if(h&&pick([0,1]))q.seq.reverse();q.list=mix(q.seq);q.msg=q.seq[0]<q.seq[1]?'Od nejmenšího čísla.':'Od největšího čísla.';q.say='Přeskákej kameny. '+q.msg+' Začni číslem '+label(q.seq[0])+'.';break}
  case 'order':{
  q.seq=pick([['🥚','🐣','🐓'],['🌱','🌻','🍂'],['🐛','🟤','🦋']]);q.list=mix(q.seq);if(q.seq.join()===q.list.join())q.list.reverse()
  q.msg='Co bylo nejdřív?';q.say='Jak to šlo za sebou? Začni úplně od začátku.';break}
- case 'more':{let a=rand(1,scaled(h?8:4,2)),b=a+rand(1,h?2:scaled(3));q.list=mix([a,b]);q.food=pick(['🍌','🐚','🍎','💎']);q.answer=pick(q.list);q.msg=q.answer===a?'Kde je toho méně?':'Kde je toho víc?';q.hint='Zkus spočítat obě hromádky.';break}
+ case 'more':{let a=rand(1,scale(h?8:4,2)),b=a+rand(1,h?2:scale(3));q.list=mix([a,b]);q.food=pick(['🍌','🐚','🍎','💎']);q.answer=pick(q.list);q.msg=q.answer===a?'Kde je toho méně?':'Kde je toho víc?';q.hint='Zkus spočítat obě hromádky.';break}
  case 'math':{
- const max=scaled(h?20:10),total=rand(2,max)
- q.sub=operation?operation==='minus':pick([true,false])
- q.b=rand(1,Math.min(total-1,h?max:scaled(5)))
+ const max=scale(h?20:10),total=rand(2,max)
+ q.b=rand(1,Math.min(total-1,h?max:scale(5)))
  q.a=q.sub?total:total-q.b
  const result=q.sub?total-q.b:total
  choice(result,times(max+1,i=>i).filter(x=>Math.abs(x-result)<4))
  q.msg=q.sub?'Kolik zbude?':'Kolik je to dohromady?'
  q.say='Kolik je '+label(q.a)+(q.sub?' mínus ':' plus ')+label(q.b)+'?'
- q.hint=!h||data.level<100?'Zkus to ještě jednou.':'Spočítej svítící tečky.'
- if(!h||data.level<100)countingBoard(q,q.a,q.b,q.sub)
+ q.hint=!h||level<100?'Zkus to ještě jednou.':'Spočítej svítící tečky.'
+ if(!h||level<100)countingBoard(q,q.a,q.b,q.sub)
  break}
  case 'clock':{let t=rand(1,12);choice(t,times(12,j=>j+1));q.msg='Kolik je hodin?';q.say='Kolik je hodin? Dívej se na krátkou ručičku.';q.hint='Hledej číslo, na které ukazuje žlutá ručička.';break}
- case 'pay':q.goal=rand(h&&data.level>=80?7:2,scaled(h?20:8,3));q.list=(h?[1,2,5,10]:[1,2,5]).filter(x=>x<=q.goal);q.food=pick(['🍎','🧁','🍓','🧀']);q.msg='Zaplať přesně.';q.say='Přidej mince, ať máš přesně '+label(q.goal)+'. Pak klepni na fajfku.';break
- case 'sort':q.seq=mix([...mix(fruits).slice(0,scaled(h?4:2)),...mix(veggies).slice(0,scaled(h?4:2))]);q.list=['🍎','🥕'];q.msg='Ovoce, nebo zelenina?';q.say='Vlevo je košík na ovoce, vpravo na zeleninu. Kam patří '+label(q.seq[0])+'?';break
- case 'mix':q.seq=mix(magic).slice(0,scaled(h?4:3,2));if(h&&data.level===100)q.seq.push(pick(magic));q.list=mix(magic);q.msg='Uvař lektvar podle receptu.';q.say='Přidej do kotlíku přísady zleva doprava.';break
- case 'rhythm':q.list=palette;q.seq=times(scaled(h?5:3,2),()=>rand(0,3));q.msg='Zopakuj světýlka.';q.show=true;q.lit=-1;break
- case 'missing':q.list=mix([...fruits.slice(1),...symbols]).slice(0,scaled(h?6:4,3));q.answer=pick(q.list);q.show=true;q.msg='Zapamatuj si obrázky.';break
+ case 'pay':q.goal=rand(h&&level>=80?7:2,scale(h?20:8,3));q.list=(h?[1,2,5,10]:[1,2,5]).filter(x=>x<=q.goal);q.food=pick(['🍎','🧁','🍓','🧀']);q.msg='Zaplať přesně.';q.say='Přidej mince, ať máš přesně '+label(q.goal)+'. Pak klepni na fajfku.';break
+ case 'sort':q.seq=mix([...mix(fruits).slice(0,scale(h?4:2)),...mix(veggies).slice(0,scale(h?4:2))]);q.list=['🍎','🥕'];q.msg='Ovoce, nebo zelenina?';q.say='Vlevo je košík na ovoce, vpravo na zeleninu. Kam patří '+label(q.seq[0])+'?';break
+ case 'mix':q.seq=mix(magic).slice(0,scale(h?4:3,2));if(h&&level===100)q.seq.push(pick(magic));q.list=mix(magic);q.msg='Uvař lektvar podle receptu.';q.say='Přidej do kotlíku přísady zleva doprava.';break
+ case 'rhythm':q.list=palette;q.seq=times(scale(h?5:3,2),()=>rand(0,3));q.msg='Zopakuj světýlka.';q.show=true;q.lit=-1;break
+ case 'missing':q.list=mix([...fruits.slice(1),...symbols]).slice(0,scale(h?6:4,3));q.answer=pick(q.list);q.show=true;q.msg='Zapamatuj si obrázky.';break
  case 'mirror':{
- q.size=h?4:3;q.left=mix(times(q.size*q.size,i=>i)).slice(0,scaled(h?6:3,2));q.seq=q.left.map(i=>i+q.size-1-2*(i%q.size));q.msg='Doplň zrcadlový obrázek.';q.say='Na pravé straně rozsviť stejná okénka jako v zrcadle. Začni u zlaté čáry.';break}
+ q.size=h?4:3;q.left=mix(times(q.size*q.size,i=>i)).slice(0,scale(h?6:3,2));q.seq=q.left.map(i=>i+q.size-1-2*(i%q.size));q.msg='Doplň zrcadlový obrázek.';q.say='Na pravé straně rozsviť stejná okénka jako v zrcadle. Začni u zlaté čáry.';break}
  case 'maze':{
- q.size=scaled(h?6:4,3);q.at=0;q.edges=times(q.size**2,()=>[]);q.trail=[0]
+ q.size=scale(h?6:4,3);q.at=0;q.edges=times(q.size**2,()=>[]);q.trail=[0]
  const visit=p=>{for(const v of mix([p-1,p+1,p-q.size,p+q.size])){
  if(v<0||v>=q.edges.length||v===0||q.edges[v].length||Math.abs(p%q.size-v%q.size)>1)continue
  q.edges[p].push(v);q.edges[v].push(p);visit(v)}}
  visit(0);q.msg='Najdi cestu ke hvězdě.';q.say='Klepej na zelená políčka. Najdi cestu ke hvězdičce.';break}
  case 'code':{
- q.size=scaled(h?4:3,2);q.at=0;q.goal=q.size**2-1;q.list=arrows;q.moves=[]
+ q.size=scale(h?4:3,2);q.at=0;q.goal=q.size**2-1;q.list=arrows;q.moves=[]
  let road=[0];for(let d of mix([...Array(q.size-1).fill(1),...Array(q.size-1).fill(q.size)]))road.push(road.at(-1)+d)
  q.blocks=times(q.goal,i=>i).filter(i=>!road.includes(i)&&pick([1,1,0]));q.msg='Naprogramuj cestu.';q.say='Šipkami naplánuj cestu ke hvězdě. Vyhni se kamenům. Pak stiskni zelené tlačítko.';break}
  case 'duel':return newDuel(n)
@@ -1558,6 +1602,7 @@ function readTask(force=false){
  if(!active())return
  let q=task()
  if(q.lesson)return lessonPrompt(q)
+ if(q.k==='cases')return sayLetter(q,force)
  if(q.k==='duel')return q.phase!=='live'&&say(q.phase==='lost'?'Zkus to znovu. Můžeš si vybrat lehčí souboj.':'Pěstí se rozběhneš a bouchneš. Hůlkou vystřelíš kouzlo. Štítem se na chvilku ochráníš. Když ho zvedneš těsně před zásahem, střela se odrazí!','',force)
  if(q.k==='english')return speakEN(q,force)
  if(q.k==='phrase'||q.k==='talk')return sayPhrase(q,force)
@@ -1581,7 +1626,7 @@ function paint(){
 const row=(a,cls='')=>`<div class="tiles ${cls}">${a.join('')}</div>`
 // Only word, letter and number choices require a separate check. Direct
 // actions like feeding, turning a card or moving on a board stay one tap.
-const listeningTasks=new Set(['talk','phrase','syllable','sentence','story','readPic','opposite','rhyme','cases','clap','initial','spell','last','missingLetter','math','compare','measure','groups','change','gap','build','steps','shapes','minutes','clock','hop'])
+const listeningTasks=new Set([...visualMath,'talk','phrase','syllable','sentence','story','readPic','opposite','rhyme','cases','clap','initial','spell','last','missingLetter','math','compare','measure','groups','change','gap','build','steps','shapes','minutes','clock','hop'])
 const needsCheck=q=>!data.hard&&!q.show&&(listeningTasks.has(q.k)||q.k==='english'&&!q.pairs&&englishCard(q)?.cat===2)
 const isUsed=(q,i)=>['phrase','sentence','syllable','spell','hop'].includes(q.k)&&q.taken.includes(i)
 function optionButton(q,i,body,cz,cls='tile',en=''){
@@ -1619,7 +1664,7 @@ function acceptAnswer(){
  delete q.preview;highlightAnswer(q)
  act(i)
 }
-const tiles=(q,cls='')=>row(q.list.map((x,j)=>optionButton(q,j,x,label(x),'tile '+(q.taken.includes(j)?'taken':''))),cls)
+const tiles=(q,cls='')=>row(q.list.map((x,j)=>optionButton(q,j,x,label(x),'tile '+(x==='CH'?'doubleGlyph ':'')+(q.taken.includes(j)?'taken':''))),cls)
 const submit=()=>btn('verifyCount()',icon('check'),'Zkontrolovat','primary confirm')
 const undo=()=>btn('undoLast()','↶','Vzít poslední krok zpět','undo')
 const dots=(n,f=n)=>`<div class="beads">${times(n,i=>`<i class="${i<f?'':'crossed'}"></i>`).join('')}</div>`
@@ -1800,10 +1845,16 @@ function act(i){
 }
 function solved(text=''){
  let q=task();clearTimeout(delay);run.total=elapsed();run.locked=true
+ recordMath(q)
+ if(q.k==='cases')markLetter(q)
  const msg=text||pick(['Paráda!','Skvělá práce!','Povedlo se!','Výborně!'])
  feedback(msg);game.insertAdjacentHTML('beforeend',`<div class="celebrate">${icon('star')} ${msg}</div>`)
  delay=setTimeout(()=>{
  if(++run.step===run.tasks.length)return finish()
+ // Runs are prepared ahead of time. Update the next problem only if its band changed.
+ const next=task()
+ if(next.mathBand&&next.mathLevel!==mathLevel(next.mathBand))
+  run.tasks[run.step]=make(next.k,run.n,data.hard,next.mathBand)
  run.locked=false;run.start=performance.now();paint();readTask();if(document.hidden)pauseGame()
  },1200)
 }

@@ -1,7 +1,7 @@
 'use strict'
 // No purchases or real player data. Run with node tools/test-young.cjs.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict')
-const app=['art.js','lexicon.js','school.js','game.js'].map(x=>fs.readFileSync(path.resolve(__dirname,'..',x),'utf8')).join('\n')
+const app=['art.js','lexicon.js','letter-audio.js','school.js','game.js'].map(x=>fs.readFileSync(path.resolve(__dirname,'..',x),'utf8')).join('\n')
 function device(navigator,coarse){
  let saved=JSON.stringify({pace:.84,sound:false}),timer
  const nodes={},handlers={},node=()=>({classList:{add(){},remove(){}},querySelectorAll:()=>[],getContext(){return {}},append(){},insertAdjacentHTML(){},close(){this.open=false},showModal(){this.open=true}})
@@ -132,6 +132,148 @@ function battle(){
  start(0);run.step=5;beginFight();assert(task().simple)
  console.log('PASS campaign, 51 one-finger battles, tap to run/hit, shield, wave, item, switching layouts')
 }
+function mathGames(){
+ let heard
+ say=(...args)=>{heard=args}
+ subject(1)
+ for(const k of visualMath)assert(box.innerHTML.includes("study(1,'"+k+"'"))
+ assert.equal(courseList(1).length,19)
+ assert.equal(mathLevel('minus',0),40);assert.equal(mathLevel('plus',1),60)
+ toggleMath()
+ let count=0,sawZero=false
+ for(const h of [0,1])for(const level of levels){
+  data.hard=h;setLevel(level)
+  for(const k of visualMath)for(const mode of k==='hamster'?['minus']:['plus','minus']){
+   for(let j=0;j<90;j++){
+    const q=make(k,1,h,mode)
+    assert.equal(q.sub,mode==='minus')
+    assert.equal(q.mathLevel,level)
+    assert.equal(q.answer,q.sub?q.a-q.b:q.a+q.b)
+    assert.equal(q.list.filter(v=>v===q.answer).length,1)
+    assert(q.list.length>=2&&q.list.every(v=>v>=0&&v<=q.limit))
+    assert(q.b>0&&q.a>0&&q.answer>=0&&q.a<=q.limit)
+    if(!q.answer)sawZero=true
+    run={tasks:[q],step:0,start:0,total:0,help:0,miss:0}
+    function check(){
+     const html=labView(q),n=shownValue(q)
+     assert(!html.includes('undefined')&&!html.includes('NaN'))
+     if(k==='fingers')assert.equal(html.split('openDigit').length-1,n)
+     if(k==='hamster')assert.equal(html.split('treeApple').length-1,n)
+     if(k==='frogLine'){
+      assert(html.match(/class="lily here [^>]*"><span[^>]*>(\d+)</)?.[1]===String(n))
+      assert(html.includes('>'+q.answer+'</span>'))
+      assert(html.includes(q.sub?'←':'→'))
+     }
+    }
+    check()
+    for(let i=0;i<q.b;i++){
+     if(k==='hamster'){visualStep(i);visualStep(i)}else visualStep()
+     assert.equal(q.pos,i+1);assert.equal(heard[0],label(shownValue(q)));check()
+    }
+    visualStep();assert.equal(shownValue(q),q.answer);assert.equal(q.pos,q.b)
+    if(k==='hamster'){
+     for(let i=q.b;i<q.a;i++){visualStep(i);assert.equal(heard[0],label(i-q.b+1))}
+     assert.equal(q.counted.length,q.answer)
+    }
+    resetVisual();assert.equal(q.pos,0);assert.equal(run.miss,0);check();count++
+   }
+  }
+ }
+ assert(sawZero)
+ map();toggleMath();data.hard=0
+ function complete(miss=false){
+  const q=task(),right=q.list.indexOf(q.answer),wrong=q.list.findIndex(x=>x!==q.answer)
+  const listen=i=>previewAnswer(i,{dataset:{say:label(q.list[i])}})
+  listen(wrong);assert(!q.wrong)
+  if(miss){acceptAnswer();assert(q.wrong);assert(!run.locked)}
+  listen(right);acceptAnswer();assert(run.locked)
+  const before=JSON.stringify(data.mathProgress)
+  recordMath(q);assert.equal(JSON.stringify(data.mathProgress),before)
+  flush()
+ }
+ function round(miss=false){
+  study(1,'fingers',-1,'minus')
+  visualStep();resetVisual()
+  complete(miss)
+ }
+ round();round()
+ assert.equal(mathLevel('minus'),40)
+ study(1,'hamster')
+ run.tasks.push(make('frogLine',1,0,'minus'))
+ assert.equal(run.tasks[1].mathLevel,40)
+ complete()
+ assert.equal(task().mathLevel,60);assert(task().sub);assert.equal(task().k,'frogLine')
+ assert.equal(mathLevel('plus'),40);assert.equal(mathLevel('other'),40)
+ assert.equal(mathLevel('minus',1),60)
+ assert.equal(make('story',0,0).mathBand,undefined)
+ complete(true);round();round(true);assert.equal(mathLevel('minus'),40)
+ setLevel(60)
+ for(let j=0;j<7;j++)round()
+ assert.equal(mathLevel('minus'),60)
+ toggleMath();setLevel(100);round(true);round(true)
+ assert.equal(mathLevel('minus'),100)
+ toggleMath();assert.equal(mathLevel('minus'),60)
+ setLevel(40);assert.equal(mathLevel('minus'),40)
+ assert.equal(JSON.parse(localStorage.getItem(key)).mathProgress['0-minus'].level,40)
+ console.log('PASS',count,'visual problems, speech on every step, resets, independent bands, queued tasks, persistence and manual ceiling')
+}
+device({},false)('('+mathGames.toString()+')()')
+function alphabetLesson(){
+ let heard
+ say=(...args)=>{heard=args}
+ assert.equal(alphabet.length,42)
+ assert.equal(new Set(uniLetters).size,42)
+ assert.equal(new Set(letterOrder).size,42)
+ assert.equal(wordLetters('UCHO').join('-'),'U-CH-O')
+ for(const [key,base64] of Object.entries(letterClips)){
+  assert(base64.startsWith('UklGR'),key)
+  assert(uniLetters.some(c=>clipKey('cs',label(c))===key))
+ }
+ for(const hard of [0,1]){
+  data.hard=hard
+  notebook().alphabet={}
+  letterGrid()
+  assert.equal((box.innerHTML.match(/study\(2,'cases',/g)||[]).length,42)
+  for(const [i,[c,g,word]] of alphabet.entries()){
+   study(2,'cases',i)
+   const q=task()
+   assert.equal(q.answer,c);assert(q.show);assert(!needsCheck(q))
+   assert(game.innerHTML.includes('<mark>'+c+'</mark>'))
+   assert(game.innerHTML.includes(g))
+   assert.equal(heard[0],label(c))
+   assert.equal(heard[3],c==='Q'?'':word.toLowerCase())
+   quizLetter()
+   assert.equal(heard[3],label(c));assert(!q.show)
+   assert(q.list.every(x=>uniLetters.includes(x)))
+   assert.equal(new Set(q.list).size,q.list.length)
+   const idx=q.list.indexOf(c),other=q.list.findIndex(x=>x!==c)
+   function choose(j){
+    if(hard)return act(j)
+    previewAnswer(j,{dataset:{say:label(q.list[j])}})
+    assert.equal(heard[0],label(q.list[j]))
+    assert(!run.locked);acceptAnswer()
+   }
+   choose(other)
+   assert(q.show&&q.wrong&&!run.locked);assert(!notebook().alphabet[c])
+   quizLetter()
+   if(!hard){
+    previewAnswer(other,{dataset:{say:label(q.list[other])}})
+    assert.equal(run.miss,1);quizLetter(true);quizLetter()
+    assert.equal(q.preview,undefined)
+   }
+   choose(idx)
+   assert(run.locked);flush()
+   assert(notebook().alphabet[c]);assert(box.innerHTML.includes('Další písmenko'))
+  }
+  assert.equal(Object.keys(JSON.parse(localStorage.getItem(key)).study.alphabet).length,42)
+ }
+ notebook().alphabet={}
+ for(const c of letterOrder){
+  study(2,'cases');assert.equal(task().answer,c);quizLetter();act(task().list.indexOf(c));flush()
+ }
+ console.log('PASS 42 capital letters, word examples, CH, retry, both ages, 42-star progression')
+}
+device({},false)('('+alphabetLesson.toString()+')()')
 const desktop=device({},false)
 assert.equal(desktop('touchControls()'),false)
 desktop('('+learning.toString()+')()')
