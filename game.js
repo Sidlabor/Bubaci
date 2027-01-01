@@ -11,7 +11,8 @@ const levels=[40,60,80,100]
 if(!levels.includes(data.level))data.level=100
 // Older saves used one speed for both voices.
 function speechRate(lang){
- const rate=data[lang==='en'?'paceEN':'paceCS']??data.pace
+ const auto=lang==='en'&&data.usePack&&shelleyKeys.size>0&&data.pace===1 ? .9 : data.pace
+ const rate=data[lang==='en'?'paceEN':'paceCS']??auto
  return Number.isFinite(rate)&&rate>=.7&&rate<=1.2?rate:1
 }
 function scaled(max,min=1,percent=data.level){return Math.max(min,Math.round(max*percent/100))}
@@ -177,34 +178,77 @@ function packStorage(value){
  })
 }
 // Only pre-rendered MP3 files from this site. No API credentials, microphone or player data.
-const releases=[["voices/start.json",335],["voices/school-01.json",180],["voices/school-02.json",180],["voices/school-03.json",180],["voices/school-04.json",180],["voices/school-05.json",180],["voices/school-06.json",180],["voices/school-07.json",180],["voices/school-08.json",180],["voices/school-09.json",180],["voices/school-10.json",105]]
+const releases=[["voices/shelley-01-01.json",55],["voices/start.json",310,335],["voices/shelley-01-02.json",52],["voices/shelley-01-03.json",56],["voices/shelley-01-04.json",53],["voices/shelley-01-05.json",53],["voices/shelley-01-06.json",52],["voices/shelley-01-07.json",39],["voices/shelley-01-08.json",35],["voices/shelley-01-09.json",34],["voices/shelley-01-10.json",32],["voices/shelley-01-11.json",35],["voices/shelley-01-12.json",34],["voices/shelley-01-13.json",35],["voices/shelley-01-14.json",34],["voices/shelley-01-15.json",33],["voices/shelley-01-16.json",32],["voices/shelley-01-17.json",7],["voices/school-01.json",74,180],["voices/school-02.json",88,180],["voices/school-03.json",81,180],["voices/school-04.json",132,180],["voices/school-05.json",180,180],["voices/school-06.json",180,180],["voices/school-07.json",180,180],["voices/school-08.json",91,180],["voices/school-10.json",73,105]]
 const plannedClips=releases.reduce((a,p)=>a+p[1],0)
 let publicLoading=false,voiceStatus='',voiceRequest=null,localPack=null
 if(data.usePack===undefined)data.usePack=true
-function mergeVoices(pack,local=false){
- if(local)localPack=pack
- const clips=Object.assign(Object.create(null),voicePack?.clips,pack.clips,localPack?.clips)
+const stockClips=Object.assign(Object.create(null),voicePack?.clips)
+const stockShelley=new Set(voicePack?.voices?.en==='Shelley'&&voicePack.speed===.9?
+ Object.keys(stockClips).filter(id=>id.startsWith('en|')):[])
+const shelleyKeys=new Set(stockShelley)
+const isShelley=p=>p?.voices?.en==='Shelley'&&p.speed===.9
+// An old full import must not mask a newly published English voice.
+const useLocal=()=>!!localPack&&(data.useLocalPack??(isShelley(localPack)||!Object.keys(localPack.clips).some(k=>k.startsWith('en|'))))
+function applyVoices(){
+ const override=useLocal()?localPack:null
+ const clips=Object.assign(Object.create(null),stockClips,override?.clips)
+ shelleyKeys.clear()
+ for(const key of Object.keys(clips)){
+  if(!key.startsWith('en|'))continue
+  if(override?.clips[key] ? isShelley(override) : stockShelley.has(key))shelleyKeys.add(key)
+ }
  voicePack={format:'bubaci-eleven-v1',clips}
  speechIndex=null
  updatePackUI()
+}
+function mergeVoices(pack,local=false){
+ if(local)localPack=pack
+ else{
+  for(const [key,value] of Object.entries(pack.clips)){
+   stockClips[key]=value
+   if(key.startsWith('en|')&&isShelley(pack))stockShelley.add(key)
+   else stockShelley.delete(key)
+  }
+ }
+ applyVoices()
+}
+function switchVoicePack(){
+ if(!localPack)return
+ hush()
+ data.useLocalPack=!useLocal()
+ data.usePack=true
+ save()
+ applyVoices()
+ testVoice('en')
+}
+function clipRate(lang,id){
+ // The source is already spoken at 90%. Keep the slider an absolute rate.
+ return speechRate(lang)/(shelleyKeys.has(id) ? .9 : 1)
 }
 async function requestVoices(retry=false){
  if(publicLoading||typeof window.fetch!=='function'||!releases.length)return
  publicLoading=true;voiceStatus='Stahuji nahrávky pro hru…';updatePackUI()
  let loaded=0
- let failed=0
+ let failed=0,cached=0
  const pending=releases.slice()
  const workers=appleTouch?1:3
  async function fetchNext(){
   while(pending.length){
-   const [url,expected]=pending.shift()
+   const [url,expected,total]=pending.shift()
    for(let attempt=0;attempt<2;attempt++){
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),45000)
     try{
      const r=await window.fetch(url,{signal:abort.signal,credentials:'omit',cache:retry||attempt?'reload':'force-cache'})
      if(!r.ok)throw Error('voice download')
      const pack=checkPack(await r.json())
+     if(total){
+      // Older packs still supply Czech. Ignore their retired English tracks
+      // even when an old cache responds after the new English files.
+      if(Object.keys(pack.clips).length!==total)throw Error('incomplete')
+      pack.clips=Object.fromEntries(Object.entries(pack.clips).filter(([id])=>id.startsWith('cs|')))
+     }else if(!isShelley(pack)||Object.keys(pack.clips).some(id=>!id.startsWith('en|')))throw Error('wrong voice')
      if(Object.keys(pack.clips).length!==expected)throw Error('incomplete')
+     if(r.headers?.get?.('X-Bubaci-Offline')==='1')cached++
      loaded+=expected
      voiceStatus='Staženo '+loaded+' / '+plannedClips
      mergeVoices(pack)
@@ -217,7 +261,8 @@ async function requestVoices(retry=false){
  }
  await Promise.all(Array.from({length:Math.min(workers,releases.length)},fetchNext))
  publicLoading=false
- voiceStatus=failed?'Část nahrávek chybí. Připoj se k internetu a zkus to znovu.':''
+ voiceStatus=failed?'Část nahrávek se nepodařilo obnovit. Připoj se k internetu a zkus to znovu.':
+  cached?'Používám uložené nahrávky. Balíčky offline '+cached+' / '+releases.length+'.':''
  updatePackUI()
 }
 function getVoicesAgain(retry=false){if(!publicLoading)voiceRequest=requestVoices(retry)}
@@ -283,7 +328,9 @@ function packUI(){
  const full=count>=2060&&data.usePack
  const status=!data.usePack?'Hlas zařízení':count?'ElevenLabs · '+count+' nahrávek':publicLoading?'Načítám ElevenLabs':'ElevenLabs · bez nahrávek'
  return `<p class="hint"><b>${status}</b><br>${voiceStatus||(full?'Čeština i angličtina jsou připravené.':data.usePack?'Chybějící věty přečte zařízení.':'Názvy hlasů se liší podle zařízení.')}</p>
- ${!publicLoading&&voiceStatus?btn('getVoicesAgain(true)','Zkusit stáhnout znovu','','primary'):''}
+ ${data.usePack&&shelleyKeys.size?'<p class="hint"><b>Angličtina · Shelley '+shelleyKeys.size+' / 671</b>'+(shelleyKeys.size<671?' · část nahrávek zatím nepoužívá Shelley':'')+'</p>':''}
+ ${data.usePack&&localPack?'<p class="hint">'+(useLocal()?'Přednost má vlastní balíček.':'Používáš nahrávky hry.')+'</p>'+btn('switchVoicePack()',useLocal()?'Použít nahrávky hry':'Použít vlastní balíček'):''}
+ ${!publicLoading&&releases.length?btn('getVoicesAgain(true)',voiceStatus?'Zkusit stáhnout znovu':'Obnovit nahrávky'):''}
  ${!data.usePack?btn('switchNarration()','Zapnout ElevenLabs','','primary'):''}
  ${voicePreview()}
  ${data.usePack?btn('switchNarration()','Použít hlas zařízení'):'<div class="voiceChoices" id="systemVoices">'+deviceChoices()+'</div>'}
@@ -292,7 +339,11 @@ function packUI(){
 }
 function updatePackUI(){
  const panel=document.getElementById('voicePack')
- if(panel&&box.open)panel.innerHTML=packUI()
+ if(panel&&box.open){
+  panel.innerHTML=packUI()
+  const select=document.querySelector('.speeds select[aria-label="Rychlost · Angličtina"]')
+  if(select)select.value=String(speechRate('en'))
+ }
 }
 function deviceChoices(){return voiceChoice('cs','Čeština')+voiceChoice('en','Angličtina')}
 async function loadVoiceFile(file){
@@ -302,7 +353,7 @@ async function loadVoiceFile(file){
   if(file.size>128000000)throw Error('large')
   const pack=checkPack(JSON.parse(await file.text()))
   if(rev!==packRev)return
-  hush();data.usePack=true;mergeVoices(pack,true)
+   hush();data.usePack=true;data.useLocalPack=true;mergeVoices(pack,true)
   try{
    await packStorage(pack)
    if(rev!==packRev)return
@@ -562,7 +613,7 @@ function say(t,en='',force=false,after=''){
    playClip(b64,current,next,()=>{
     soundNote('Nahrávku se nepodařilo přehrát. Zkus druhý přehrávač v nastavení.')
     systemVoice(sentence,lang)
-   },speechRate(lang))
+   },clipRate(lang,id))
   }else systemVoice(sentence,lang)
  }
  function systemVoice(sentence,lang){
@@ -673,7 +724,7 @@ function settings(){
  <h3>Rychlost výslovnosti</h3><div class="voiceChoices speeds">${speedPanel('cs')}${speedPanel('en')}</div>
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <p class="hint">U odpovědí s reproduktorem klepni pro poslech a potvrď zelenou fajfkou. Ostatní obrázky si poslechneš podržením prstu nebo najetím myší.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.6</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.6.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 

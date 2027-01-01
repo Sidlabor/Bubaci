@@ -55,7 +55,7 @@ Sčítání, odčítání a další matematické hry mají vlastní postup pro k
 - V režimu 5–6 let klepni na možnost s reproduktorem. Poslech si můžeš zopakovat nebo vybrat jinou kartu. Počítá se až odpověď potvrzená zelenou fajfkou. Zadání zopakuješ klepnutím na nadpis s reproduktorem.
 - V **Nastavení → Obtížnost úkolů** vyber věk a 40, 60, 80 nebo 100 %. V běžných příkladech na sčítání a odčítání je strop pro věk 5–6 let postupně 4, 6, 8 a 10, pro věk 7–8 let 8, 12, 16 a 20. Podle druhu úkolu se zkracují řady, ubývá možností nebo se mění velikost hracího pole. Nejde o přesné měření obtížnosti. Výběr se použije od dalšího kola.
 - Ve **Škole → Matematika** můžeš procvičovat zvlášť sčítání nebo odčítání. U mladších dětí a při snížené náročnosti klepej na jablka nebo na tlačítko vedle nich. Za každý přidaný či odebraný kus se vyplní jeden kroužek. Potom dotykem spočítej zbývající jablka. Přeškrtnuté jablko můžeš dalším klepnutím vrátit. Šipka ↻ vrací celý příklad na začátek.
-- **Nastavení → Rychlost výslovnosti** umožňuje zvolit 70–120 % pro češtinu a angličtinu zvlášť. Změna se přehraje ihned a platí i offline. Stará společná rychlost platí, dokud ji pro daný jazyk nezměníš.
+- **Nastavení → Rychlost výslovnosti** umožňuje zvolit 70–120 % pro češtinu a angličtinu zvlášť. Při změně uslyšíš ukázku, volba platí i offline. Shelley má výchozí rychlost 90 %. Pokud jsi dříve nastavil vlastní rychlost angličtiny, zůstane zachovaná.
 
 ## Jak změnit postavu
 
@@ -100,7 +100,12 @@ Hra nabízí stejné ukázky nahrávek na všech zařízeních. Seznam systémov
 
 ### Hlasy ElevenLabs
 
-Hra si automaticky stáhne 2 060 nahrávek ElevenLabs (1 389 českých a 671 anglických, přibližně 51 MB). Pokud již máš hru na ploše iPhonu nebo iPadu, otevři ji online, po stažení aktualizace ji úplně zavři a znovu otevři. Stav ověříš v nastavení u položky ElevenLabs. Po dokončení se zobrazí „ElevenLabs · 2060 nahrávek“. Mezi ukázkami najdeš také žirafu a číslo 32. Tam můžeš také načíst vlastní balíček nebo přepnout na hlas zařízení. Když některá věta v balíčku chybí, přečte ji hlas zařízení. Během hraní se ElevenLabs nekontaktuje.
+V Bubácích 4.6.1 má angličtina hlas Shelley. Hra automaticky načte 1 389 českých a 671 anglických nahrávek včetně slovíček, vět a pokynů. Při hraní ani při změně rychlosti hra ElevenLabs nekontaktuje.
+
+1. Na Wi-Fi otevři hru z ikony na ploše. Po stažení aktualizace ji úplně zavři a znovu otevři. Ikonu ani data hry nemaž.
+2. V Nastavení zkontroluj verzi 4.6.1 a položku Předčítání. Pokud je vybraný hlas zařízení, klepni na **Zapnout ElevenLabs**. Pokud má vlastní balíček přednost, klepni na **Použít nahrávky hry**. Původní balíček zůstane v zařízení.
+3. Počkej na **ElevenLabs · 2060 nahrávek**, **Angličtina · Shelley 671 / 671** a potvrzení dostupnosti offline. V ukázkách vyzkoušej HELLO, HORSE, DOG a GIRAFFE. Když nahrávky chybí, na Wi-Fi zvol **Obnovit nahrávky**.
+4. V Nastavení → Rychlost výslovnosti nastav u angličtiny 90 % pro rychlost původní ukázky. Zvolené tempo si pamatuje každé zařízení zvlášť. V režimu Letadlo hru znovu otevři a vyzkoušej stejné ukázky.
 
 Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20 a novější](tools/elevenlabs.cjs). Stáhni ho do prázdné soukromé složky a otevři v ní terminál. Klíč k ElevenLabs nepatří do hry, do chatu ani do repozitáře. Skript se na něj zeptá skrytě v terminálu nebo použije proměnnou prostředí `ELEVENLABS_API_KEY`.
 
