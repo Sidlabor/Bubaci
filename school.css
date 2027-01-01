@@ -397,7 +397,6 @@ button.schoolEntry{height:var(--size);padding:0 .78em;border-color:#a1ffe3;backg
  .quiz .puzzleGrid:not(.pipes){width:min(95%,52dvh,calc(166px * var(--cells)))}
  .quiz .puzzleGrid.pipes{width:min(90%,49dvh,470px)}
  .quiz .puzzleCell{font-size:clamp(25px,min(5vw,7dvh),65px)}
- .quiz .shade{width:min(27dvh,33vw,310px)}
  .quiz .beads i{width:clamp(18px,2.6vw,38px);height:auto;aspect-ratio:1}
  .quiz .dish,.quiz .cauldron{font-size:clamp(32px,min(4.2vw,6.8dvh),76px)}
  .quiz .counterToken{width:clamp(46px,min(7.5vw,9dvh),115px);font-size:clamp(31px,min(5.4vw,6.6dvh),82px)}

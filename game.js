@@ -276,6 +276,7 @@ function voicePreview(){
  const row=(action,photo,word)=>btn(action,`<span aria-hidden="true">${photo}</span><b>${word}</b>${icon('sound')}`)
  return `<div class="voiceDemo"><h3>Poslech hlasů</h3><div>
  ${row("testVoice('cs')",'🇨🇿','Ahoj!')}
+ ${data.usePack&&guide?row("say('Povedlo se!','',true)",'⭐','Povedlo se!')+row("say('Máš nového kamaráda!','',true)",'💜','Nový kamarád'):''}
  ${row("testVoice('en')",'🇬🇧','Hello!')}
  ${row("sampleWord('HORSE')",'🐴','Horse')}
  ${row("sampleWord('DOG')",'🐶','Dog')}
@@ -329,6 +330,7 @@ function packUI(){
  const status=!data.usePack?'Hlas zařízení':count?'ElevenLabs · '+count+' nahrávek':publicLoading?'Načítám ElevenLabs':'ElevenLabs · bez nahrávek'
  return `<p class="hint"><b>${status}</b><br>${voiceStatus||(full?'Čeština i angličtina jsou připravené.':data.usePack?'Chybějící věty přečte zařízení.':'Názvy hlasů se liší podle zařízení.')}</p>
  ${data.usePack&&shelleyKeys.size?'<p class="hint"><b>Angličtina · Shelley '+shelleyKeys.size+' / 671</b>'+(shelleyKeys.size<671?' · část nahrávek zatím nepoužívá Shelley':'')+'</p>':''}
+ ${data.usePack&&guide?'<p class="hint"><b>České pochvaly a pokyny · '+esc(guide.voices.cs)+' · '+Object.keys(guide.clips).length+' nahrávek</b></p>':''}
  ${data.usePack&&localPack?'<p class="hint">'+(useLocal()?'Přednost má vlastní balíček.':'Používáš nahrávky hry.')+'</p>'+btn('switchVoicePack()',useLocal()?'Použít nahrávky hry':'Použít vlastní balíček'):''}
  ${!publicLoading&&releases.length?btn('getVoicesAgain(true)',voiceStatus?'Zkusit stáhnout znovu':'Obnovit nahrávky'):''}
  ${!data.usePack?btn('switchNarration()','Zapnout ElevenLabs','','primary'):''}
@@ -564,9 +566,12 @@ function readNumber(n){
 const cleanSpoken=s=>s.toLowerCase().normalize('NFC').replace(/[.,!?;:“”„…·–✦]+/g,' ').replace(/\s+/g,' ').trim()
 let speechIndex=null
 const letterClips=typeof letterAudio==='undefined'?{}:letterAudio
+// Keep the new narrator independent of old vocabulary imports and loading order.
+const guide=typeof guidePack==='undefined'?null:guidePack
+function guideClip(id){return guide?.clips[id]}
 function voiceParts(text,lang,pack){
  const whole=[[text,lang]]
- if(!pack||!text||letterClips[clipKey(lang,text)]||pack.clips[clipKey(lang,text)]||lang!=='cs')return whole
+ if(!pack||!text||guideClip(clipKey(lang,text))||letterClips[clipKey(lang,text)]||pack.clips[clipKey(lang,text)]||lang!=='cs')return whole
  if(speechIndex?.pack!==pack){
   const keys=new Map()
   for(const key of [...Object.keys(pack.clips),...Object.keys(letterClips)]){
@@ -607,7 +612,7 @@ function say(t,en='',force=false,after=''){
   const id=clipKey(lang,sentence)
   // Inside a compound prompt "a" is usually the conjunction, not the letter.
   const isolated=id!=='cs|a'||clipKey('cs',t)===id||after===sentence
-  const b64=data.usePack&&(isolated&&letterClips[id]||voicePack?.clips[id])
+  const b64=data.usePack&&(guideClip(id)||isolated&&letterClips[id]||voicePack?.clips[id])
   if(b64){
    reading=true
    playClip(b64,current,next,()=>{
@@ -644,7 +649,10 @@ function say(t,en='',force=false,after=''){
   if(interrupted||card){reading=true;startSpeech=setTimeout(next,85)}
   else next()
  }
- const needAudio=()=>!voicePack||queue.some(([x,l])=>voiceParts(x,l,voicePack).some(([s,lang])=>!voicePack.clips[clipKey(lang,s)]))
+ const needAudio=()=>queue.some(([x,l])=>voiceParts(x,l,voicePack).some(([s,lang])=>{
+  const id=clipKey(lang,s)
+  return !guideClip(id)&&!letterClips[id]&&!voicePack?.clips[id]
+ }))
  if(data.usePack&&publicLoading&&voiceRequest&&needAudio()){
   // Wait only for this card's recordings. Never start a stale or unrelated card.
   reading=true
@@ -724,7 +732,7 @@ function settings(){
  <h3>Rychlost výslovnosti</h3><div class="voiceChoices speeds">${speedPanel('cs')}${speedPanel('en')}</div>
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <p class="hint">U odpovědí s reproduktorem klepni pro poslech a potvrď zelenou fajfkou. Ostatní obrázky si poslechneš podržením prstu nebo najetím myší.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.6.1</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.6.2</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 
@@ -803,7 +811,7 @@ function make(k,n,h,operation){
  case 'english':return lesson(-1,0,h)
  case 'pairs':q.list=mix(mix([...symbols,...fruits.slice(1)]).slice(0,scale(h?6:3,2)).flatMap(x=>[x,x]));q.face=[];q.msg='Najdi dvojice.';q.say='Otoč dvě kartičky. Kde se schovává stejný obrázek?';break
  case 'shadow':{
- q.choices=mix(times(17,i=>i)).slice(0,1+wrongCount(h));q.answer=pick(q.choices);q.list=q.choices;q.msg='Čí je to stín?';q.hint='Podívej se na uši, nožky a ocásek.';break}
+ q.list=mix(times(names.length,i=>i)).slice(0,1+wrongCount(h));q.answer=pick(q.list);q.msg='Čí je to stín?';q.hint='Podívej se na uši, nožky a ocásek.';break}
  case 'initial':q.word=w;choice(w[1][0],Array.from('AEIOUKLMNPSTVRZŽŠ'));q.msg='Čím slovo začíná?';q.say=label(w[0])+'. Slyšíš první písmenko?';q.hint='Hledej písmenko '+label(q.answer)+'.';break
  case 'spell':q.word=w;q.seq=wordLetters(w[1]);q.list=mix(q.seq);if(q.seq.join('')===q.list.join(''))q.list.push(q.list.shift());q.msg='Poskládej slovo.';q.say=label(w[0])+'. Vyber písmenka po pořádku.';break
  case 'line':{
@@ -1477,7 +1485,8 @@ function endFight(q){
   if(!run||task()!==q)return
   if(q.lesson)return finishTouchLesson()
   if(run.practice)return practiceDone()
-  run.friendly=true;solved('Kouzlo je pryč!')
+  run.friendly=true
+  solved(data.wins[run.n]?'Výborně!':'Máš nového kamaráda!')
  },520)
 }
 function animateFight(q){
@@ -1764,6 +1773,16 @@ function countTap(i){
  paint();say(label(counted.indexOf(i)+1))
 }
 const slots=q=>row(q.seq.map((x,i)=>i<q.pos?pic(x):`<b class="slot ${i===q.pos?'next':''}">${q.k==='spell'&&(!data.hard||q.wrong)?pic(x):'?'}</b>`),'sequence')
+function shadowView(q){
+ // Both images are embedded, including the first frame of the turtle sprite.
+ // No CSS compositor effects or additional requests are needed during play.
+ function frame(i,col){
+  if(typeof shadowCards==='undefined')return monster(i,'A')
+  return `<img src="${shadowCards[i][col]}" alt="" width="320" height="320" draggable="false" decoding="sync">`
+ }
+ return `<div class="shade" role="img" aria-label="Stín příšerky">${frame(q.answer,0)}</div>`+
+  row(q.list.map((i,j)=>soundBtn(`act(${j})`,frame(i,1),names[i],'tile figure')),'shadowChoices')
+}
 function render(q){
  if(newGames[q.k])return renderExtra(q)
  switch(q.k){
@@ -1779,7 +1798,7 @@ function render(q){
  let open=q.face.includes(i)||q.taken.includes(i)
  return soundBtn(`act(${i})`,open?x:'✦',open?label(x):'Zavřená karta','tile flip '+(open?'open ':'')+(q.taken.includes(i)?'paired':''))
  }),'grid'+(q.list.length<=6?3:4))
- case 'shadow':return `<div class="shade">${monster(q.answer,'A')}</div>`+row(q.list.map((i,j)=>soundBtn(`act(${j})`,monster(i,'A'),names[i],'tile figure')))
+ case 'shadow':return shadowView(q)
  case 'spell':return `<div class="bigPic">${pic(q.word[0])}</div>`+slots(q)+tiles(q,'compact')
  case 'initial':return `<div class="bigPic">${pic(q.word[0])}</div>`+tiles(q)
  case 'line':return row(q.row.map(x=>pic(x)),'sequence')+slots(q)+tiles(q)
@@ -1898,16 +1917,25 @@ function solved(text=''){
  let q=task();clearTimeout(delay);run.total=elapsed();run.locked=true
  recordMath(q)
  if(q.k==='cases')markLetter(q)
- const msg=text||pick(['Paráda!','Skvělá práce!','Povedlo se!','Výborně!'])
- feedback(msg);game.insertAdjacentHTML('beforeend',`<div class="celebrate">${icon('star')} ${msg}</div>`)
- delay=setTimeout(()=>{
+ const reward=q.k==='duel'&&!data.wins[run.n]
+ const msg=text||pick(['Paráda!','Skvělá práce!','Povedlo se!','Výborně!'].filter(m=>m!==run.lastPraise))
+ run.lastPraise=msg
+ feedback(msg)
+ game.insertAdjacentHTML('beforeend',`<div class="celebrate${reward?' friend':''}">${reward?monster(run.i,'C'):icon('star')} ${msg}</div>`)
+ const epoch=voiceEpoch,duration=guide?.durations[clipKey('cs',msg)]||0
+ const hold=Math.max(reward?1850:1200,data.sound&&data.usePack?duration/speechRate('cs')+120:0)
+ // Allow for slow playback startup. A stalled player cannot lock a round.
+ let remaining=20
+ delay=setTimeout(function advance(){
+ if(!run||task()!==q)return
+ if(epoch===voiceEpoch&&reading&&remaining>0){remaining--;delay=setTimeout(advance,100);return}
  if(++run.step===run.tasks.length)return finish()
  // Runs are prepared ahead of time. Update the next problem only if its band changed.
  const next=task()
  if(next.mathBand&&next.mathLevel!==mathLevel(next.mathBand))
   run.tasks[run.step]=make(next.k,run.n,data.hard,next.mathBand)
  run.locked=false;run.start=performance.now();paint();readTask();if(document.hidden)pauseGame()
- },1200)
+ },hold)
 }
 function pauseGame(){
  if(!active())return
@@ -1951,8 +1979,9 @@ function finish(){
  if(gift)data.item=gear.indexOf(gift)
  save();world=worldOf(n+1);map()
  const title=n===16?'Všech 17 karet je tvých!':old?'Výprava splněna!':'Nový kamarád!'
+ const extra=gift?'Získáváš předmět. '+gift[2]+'.':jokes[i]
  popup(title,`<div class="prize">${monster(i,'C')}<strong>${names[i]}</strong></div><p>${gift?gift[1]+' '+gift[2]+'! '+gift[3]:'„'+jokes[i]+'“'}</p>${stats(r)}<div class="actions">${btn('album()','Sbírka')}${btn(`selectPet(${i})`,'Vzít s sebou','','primary')}${btn('map()','Na mapu')}</div>`)
- say(title+' '+names[i]+'. '+(gift?'Získáváš předmět. '+gift[2]+'.':jokes[i]))
+ say(n===16?'Všech sedmnáct karet je tvých!':'Výprava splněna!','',false,names[i]+'. '+extra)
 }
 map()
 

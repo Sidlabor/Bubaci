@@ -76,7 +76,7 @@ function finishStudy(){
  save();map()
  popup('Skvělá práce!',`${line}${stats({score,acc:Math.round(100*num/(num+miss)),time:Math.floor(total/1000)})}
  <div class="actions">${k==='cases'?btn("study(2,'cases')",'Další písmenko','Další lekce','primary')+btn("study(2,'cases',"+uniLetters.indexOf(tasks[0].answer)+")",'↻ '+tasks[0].answer,'Zopakovat')+btn('letterGrid()','ABC','Hledej písmenko'):btn(`study(${s},'${k}',${next},${typeof mode==='string'?"'"+mode+"'":mode})`,'Další kolo','','primary')}${btn(`subject(${s})`,'Vybrat hru')}${btn('map()','Na mapu')}</div>`,true)
- say('Skvělá práce!')
+ // solved() already played the praise. Keep the report quiet.
 }
 
 

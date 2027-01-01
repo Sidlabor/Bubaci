@@ -270,8 +270,18 @@ select{display:block;width:100%;margin-top:5px;padding:11px 6px;border-radius:12
 .flash strong{color:#6e229e;font-size:1.27em}.flash svg{position:absolute;top:15px;right:15px}
 .steps{color:#fbd768;font-size:20px}
 .subtle{font-size:16px;margin-top:8px}
-.shade{margin:0 auto 16px;width:min(15vw,19dvh,185px);filter:brightness(.08) drop-shadow(0 0 8px #f6dbff)}
-.figure{width:calc(1.3 * var(--unit));height:calc(1.3 * var(--unit))}
+.shade{position:relative;display:grid;place-items:center;aspect-ratio:1;margin:0 auto 8px;width:min(30dvh,42vw,340px);border-radius:50%;background:radial-gradient(circle at 44% 34%,#fffef1 25%,#ffea9b 78%,#ffc564);box-shadow:0 0 0 3px #ffe4a0,0 0 0 7px #ffeabc35,0 0 30px #ffc85266}
+.shade::before,.shade::after{content:'✦';position:absolute;left:-17%;top:12%;color:#ffe28d;font-size:clamp(18px,4dvh,46px)}
+.shade::after{inset:auto -17% 15% auto;font-size:clamp(14px,3dvh,34px)}
+.shade img,.shade .monster,.figure img{display:block;width:100%;height:100%;pointer-events:none}
+.shade img,.shade .monster{width:85%;height:85%;transform:translateY(-3%)}
+.shade .monster{filter:brightness(0)}
+.figure{width:min(15vw,18dvh,194px);height:min(15vw,18dvh,194px)}
+.play-shadow .quiz h2{margin-bottom:5px}
+.play-shadow .quiz .shadowChoices{flex-wrap:nowrap;gap:min(1.25vw,16px)}
+.play-shadow #feedback{margin:0}
+.celebrate.friend{width:max-content;max-width:92vw;white-space:normal;text-align:center;padding:.5em .8em;line-height:1.15}
+.celebrate.friend .monster{width:min(24dvh,35vw,186px);margin:0 auto .2em}
 .sequence,.program{font-size:calc(.83 * var(--font));gap:.3em;min-height:1.35em}
 .sequence>b,.sequence>.listen{border-radius:14px;min-width:1.32em;min-height:1.35em;padding:.1em;line-height:1.15}
 .slot{font-size:inherit;width:1.38em;height:1.45em;background:#21113c;color:#bba2df}
@@ -312,7 +322,9 @@ select{display:block;width:100%;margin-top:5px;padding:11px 6px;border-radius:12
  .quiz h2 .round{height:36px;width:36px}.tile.figure{width:18vw;height:18vw}
  .tiles{gap:6px}
  .sequence{font-size:min(6.6vw,36px)}
- .window{width:9vw}.shade{width:32vw}
+ .window{width:9vw}
+ .play-shadow .quiz .tile.figure{width:min(19.6vw,14dvh);height:min(19.6vw,14dvh)}
+ .play-shadow .quiz .shade{width:min(49vw,28dvh)}
  .control{gap:3px}.control button{min-width:40px;width:12vw;height:12vw}
  .clock{width:min(25dvh,210px)}
  .maze{width:min(92%,38dvh)}.robot{width:min(70%,28dvh)}
