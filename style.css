@@ -543,6 +543,20 @@ button.points,.goldBtn,.wallet{color:#ffe28d;cursor:pointer;border-color:#ffc563
 .speeds{align-items:center}
 .speeds label{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .speeds select{width:48%;min-width:94px;margin:0}
+.updates{padding:13px 15px 12px;border:2px solid #9874cf;border-radius:20px;margin:0 0 16px;background:#23114399;line-height:1.3}
+.updates [hidden]{display:none}
+.versionLine{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.versionLine strong{color:#ffe49a;font-size:17px}
+#lastCheck,.updates .hint{color:#e2d4fa;font:600 14px/1.35 system-ui,sans-serif}
+.updates .hint{margin:9px auto 0}
+.updates #updateStatus:not(:empty){margin:8px 0 0;font-size:16px}
+.updates[data-step="ready"] #updateStatus,.updates[data-step="current"] #updateStatus{color:#caff90}
+.updates[data-step="error"] #updateStatus{color:#ffdc99}
+#updateProgress{margin-top:9px;width:96%;height:10px;accent-color:#baff59}
+#updateButton{margin-top:9px;width:100%;min-height:48px;font-size:16px;padding:9px;line-height:1.18}
+#updateButton:disabled{opacity:.82}
+#updateButton svg{width:20px;height:20px;flex:none}
+@media(max-width:370px){.updates{padding:10px}.versionLine{justify-content:center}#updateButton{font-size:15px}}
 @media(max-width:365px){.speeds label{flex-wrap:wrap}
 }
 

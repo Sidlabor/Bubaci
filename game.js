@@ -710,6 +710,7 @@ function toggle(){
  if(run){paint();readTask();if(task().phase==='live')animateFight(task())}
  else{map();say('Jsem tady. Pojďme si hrát!')}
 }
+const gameVersion='4.6.3'
 let offlineText='Pro hraní offline otevři hru z její webové adresy.'
 function offline(s){offlineText=s;let el=document.querySelector('#offline');if(el)el.textContent=s}
 function help(){
@@ -721,7 +722,13 @@ function voiceChoice(lang,title){
 }
 function testVoice(l){say(l==='cs'?'Ahoj! Pomůžeš mi najít ztracenou hvězdičku?':'',l==='en'?'Hello! Can you find the little star?':'',true)}
 function settings(){
- popup('Nastavení',`<div class="quickSelect">
+ popup('Nastavení',`<section class="updates" aria-label="Aktualizace hry">
+ <div class="versionLine"><strong>Bubáci · ${gameVersion}</strong><span id="lastCheck"></span></div>
+ <div id="updateStatus" role="status" aria-live="polite"></div>
+ <progress hidden id="updateProgress" aria-label="Stahování hry"></progress>
+ <button hidden id="updateButton" onclick="gameUpdates.act()"></button>
+ <p id="offline" class="hint">${offlineText}</p></section>
+ <div class="quickSelect">
  <button class="switchHero" onclick="chooseCharacter('settings')" ${readAttr('Upravit postavu')}><span>${player(true)}</span><span>Změnit postavu<small>${petName()}</small></span>${icon('edit')}</button>
  ${lessonButton()}</div>
  <div id="soundTest">${soundPanel()}</div>
@@ -732,7 +739,8 @@ function settings(){
  <h3>Rychlost výslovnosti</h3><div class="voiceChoices speeds">${speedPanel('cs')}${speedPanel('en')}</div>
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <p class="hint">U odpovědí s reproduktorem klepni pro poslech a potvrď zelenou fajfkou. Ostatní obrázky si poslechneš podržením prstu nebo najetím myší.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.6.2</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ window.gameUpdates?.render()
 }
 
 

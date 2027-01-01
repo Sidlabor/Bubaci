@@ -26,25 +26,7 @@
 <script src="letter-audio.js"></script>
 <script src="school.js"></script>
 <script src="game.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){
- offline('Ukládám hru do zařízení…')
- function verifyOffline(){
-  navigator.serviceWorker.ready.then(reg=>{
-   const channel=new MessageChannel()
-   channel.port1.onmessage=e=>{offline(e.data.ready?'✓ Hra je uložená pro hraní offline. Nahrávky ElevenLabs jsou součástí hry.':'Hra není plně uložená. Připoj se k internetu a obnov ji.');channel.port1.close()}
-   reg.active?.postMessage('check',[channel.port2])
-  })
- }
- navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-  verifyOffline()
-  reg.installing?.addEventListener('statechange',e=>{if(e.target.state==='redundant')offline('Stahování se nezdařilo. Zkus obnovit hru online.')})
- }).catch(()=>offline('Stažení pro hraní offline se nezdařilo.'))
- const wasInstalled=!!navigator.serviceWorker.controller
- navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(wasInstalled&&!run&&!box.open)location.reload()
-  else{verifyOffline();if(wasInstalled)toast('Nová verze je připravená. Po hře ji znovu otevři.')}
- })
-}</script>
+<script src="updates.js"></script>
 </body></html>
 
 

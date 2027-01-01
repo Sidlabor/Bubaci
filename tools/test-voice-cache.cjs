@@ -2,6 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict')
 const scope='https://sidlabor.github.io/Bubaci/'
 const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8')
+const worker=read('sw.js')
+const current=worker.match(/^const cacheName="(bubaci-v\d+\.\d+\.\d+)"/)[1]
+assert.equal(current,'bubaci-v'+read('game.js').match(/const gameVersion='([^']+)'/)[1])
 const releases=JSON.parse(read('game.js').match(/const releases=(.*)/)[1])
 const handlers={},cached=new Map(),requested=[],previous=new Map(),deleted=[]
 const urlOf=input=>new URL(input.url||input,scope).href
@@ -16,23 +19,41 @@ const store={
 const ctx={
  URL,Headers,Response,
  self:{registration:{scope},clients:{claim(){}},addEventListener:(name,f)=>handlers[name]=f,skipWaiting(){}},
- caches:{keys:async()=>['stringrr-test','bubaci-v4.6','bubaci-v4.6.1'],delete:async k=>deleted.push(k),
-  open:async name=>name==='bubaci-v4.6'?{match:async k=>previous.get(urlOf(k))}:store},
+ caches:{keys:async()=>['stringrr-test','bubaci-v4.6.2',current],delete:async k=>deleted.push(k),
+  open:async name=>name==='bubaci-v4.6.2'?{match:async k=>previous.get(urlOf(k))}:store},
  fetch:async input=>{
   if(!online)throw Error('offline')
   const name=urlOf(input).slice(scope.length)
   if(name.startsWith('voices/')){requested.push(name);return response(read(name))}
-  return new Response('asset')
+  if(name.endsWith('.js'))return new Response(read(name),{headers:{'Content-Type':'text/javascript'}})
+  return new Response(name===''||name==='index.html'?read('index.html'):'asset')
  }
 }
-vm.runInNewContext(read('sw.js'),ctx)
+vm.runInNewContext(worker,ctx)
 function event(name,fields={}){
  return new Promise(resolve=>handlers[name]({waitUntil:resolve,respondWith:resolve,...fields}))
 }
 ;(async()=>{
  await event('install')
  await event('activate')
- assert.deepEqual(deleted,['bubaci-v4.6'])
+ assert.deepEqual(deleted,['bubaci-v4.6.2'])
+ for(const path of ['shadows.js','guide.js','updates.js'])assert(cached.has(urlOf(path)))
+ async function status(data){
+  let answer
+  await event('message',{data,ports:[{postMessage:value=>{answer=value}}]})
+  assert.equal('bubaci-v'+answer.version,current)
+  return answer.ready
+ }
+ assert.equal(await status('check'),true)
+ cached.delete(urlOf('updates.js'))
+ cached.set(urlOf('extra.txt'),new Response('extra'))
+ assert.equal(await status('check'),false)
+ online=false
+ assert.equal(await status('repair'),false)
+ assert.deepEqual(deleted,['bubaci-v4.6.2'])
+ online=true
+ assert.equal(await status('repair'),true)
+ assert(cached.has(urlOf('updates.js')))
  assert.deepEqual(requested.sort(),releases.filter(([,n,total])=>!total).map(([url])=>url).sort())
  const ids=new Set()
  online=false
@@ -57,5 +78,5 @@ function event(name,fields={}){
  ctx.fetch=async()=>{throw Error('offline')}
  assert.equal(await (await event('fetch',{request:{...request,cache:'default'}})).text(),'restored')
  assert.equal((await event('fetch',{request:{...request,url:scope+'voices/missing.json'}})).ok,false)
- console.log('PASS 4.6 → 4.6.1, offline Shelley 671/671, Czech 1389, 503 fallback, online retry')
+ console.log('PASS 4.6.2 → '+current+', cache check and repair, guide, silhouettes, offline Shelley 671/671, Czech 1389, 503 fallback, online retry')
 })().catch(err=>{console.error(err);process.exitCode=1})

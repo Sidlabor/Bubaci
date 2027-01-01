@@ -1,6 +1,6 @@
 # Bubáci – Stezka strašidel
 
-[Spustit hru](https://sidlabor.github.io/Bubaci/)
+[Spustit Bubáky](https://sidlabor.github.io/Bubaci/)
 
 Dobrodružství pro děti od 5 do 8 let. Sedmnáct výprav ve čtyřech světech. V každé výpravě čeká kouzelný souboj. V aréně se dá bojovat i samostatně. Získané karty a předměty vybereš ve sbírce.
 
@@ -88,7 +88,15 @@ Klepni na hvězdu s body na mapě nebo na Legendy ve sbírce. Každá ze 17 zá�
 
 ## iPhone a iPad
 
-V Safari otevři hru, vyber Sdílet → Přidat na plochu a zapni Otevřít jako webovou aplikaci, pokud se tato volba nabízí. Spusť hru z plochy ještě s připojením k internetu. V nastavení hry počkej na potvrzení, že se hra uložila pro hraní offline. Postup se ukládá jen v konkrétním prohlížeči nebo aplikaci na zařízení. Po smazání dat webu je třeba hru znovu načíst.
+Při první instalaci otevři hru v Safari, klepni na **Sdílet → Přidat na plochu** a případně zapni **Otevřít jako webovou aplikaci**. Spusť ji z plochy na Wi-Fi a v Nastavení počkej na potvrzení, že hra i hlasy jsou uložené offline. Pokud už máš ikonu na ploše, ponech ji i data webu. Postup se ukládá v konkrétní aplikaci na zařízení.
+
+### Aktualizace hry od verze 4.6.3
+
+1. Na mapě otevři **Nastavení → Zkontrolovat aktualizace**. Nahoře najdeš verzi hry a čas poslední úspěšné kontroly.
+2. Když je dostupná nová verze, klepni na **Stáhnout aktualizaci**. Hra ukáže průběh. Pokud chybí soubory pro hraní offline, stejným tlačítkem je doplníš.
+3. Po stažení klepni na **Spustit novou verzi**. Automatická kontrola při spuštění zůstává zapnutá. Když už se aktualizace stáhla sama, může se rovnou nabídnout spuštění.
+
+Při přechodu ze starší verze nech hru otevřenou na mapě s připojením k internetu. Pokud se sama nepřepne, po stažení ji úplně zavři a znovu spusť. Na každém zařízení se aktualizuje zvlášť. Samostatný soubor otevřený z disku automatické ani ruční aktualizace nepodporuje.
 
 ## Zvuk
 
@@ -100,12 +108,7 @@ Hra nabízí stejné ukázky nahrávek na všech zařízeních. Seznam systémov
 
 ### Hlasy ElevenLabs
 
-V Bubácích 4.6.1 má angličtina hlas Shelley. Hra automaticky načte 1 389 českých a 671 anglických nahrávek včetně slovíček, vět a pokynů. Při hraní ani při změně rychlosti hra ElevenLabs nekontaktuje.
-
-1. Na Wi-Fi otevři hru z ikony na ploše. Po stažení aktualizace ji úplně zavři a znovu otevři. Ikonu ani data hry nemaž.
-2. V Nastavení zkontroluj verzi 4.6.1 a položku Předčítání. Pokud je vybraný hlas zařízení, klepni na **Zapnout ElevenLabs**. Pokud má vlastní balíček přednost, klepni na **Použít nahrávky hry**. Původní balíček zůstane v zařízení.
-3. Počkej na **ElevenLabs · 2060 nahrávek**, **Angličtina · Shelley 671 / 671** a potvrzení dostupnosti offline. V ukázkách vyzkoušej HELLO, HORSE, DOG a GIRAFFE. Když nahrávky chybí, na Wi-Fi zvol **Obnovit nahrávky**.
-4. V Nastavení → Rychlost výslovnosti nastav u angličtiny 90 % pro rychlost původní ukázky. Zvolené tempo si pamatuje každé zařízení zvlášť. V režimu Letadlo hru znovu otevři a vyzkoušej stejné ukázky.
+Od verze 4.6.2 má hra 16 českých hlášek od Petry. V **Nastavení → Předčítání** zapni ElevenLabs a vyzkoušej **Povedlo se!** a **Nový kamarád**. Angličtina obsahuje 671 nahrávek Shelley. Tempo upravíš pro každý jazyk zvlášť v **Nastavení → Rychlost výslovnosti**. Při hraní ani při změně rychlosti hra ElevenLabs nekontaktuje.
 
 Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20 a novější](tools/elevenlabs.cjs). Stáhni ho do prázdné soukromé složky a otevři v ní terminál. Klíč k ElevenLabs nepatří do hry, do chatu ani do repozitáře. Skript se na něj zeptá skrytě v terminálu nebo použije proměnnou prostředí `ELEVENLABS_API_KEY`.
 
@@ -116,7 +119,7 @@ Pro dospělé, kteří připravují hlasy, je tu pomocný [skript pro Node.js 20
 
 ## Spuštění a aktualizace
 
-Statické HTML, CSS a JavaScript bez sestavení. Při změnách souborů zvyš verzi mezipaměti v souboru sw.js. Postavy ve složce assets/postavy používají fáze A, B a C. Želvák má vlastní obrázek se třemi poli.
+Statické HTML, CSS a JavaScript bez sestavení. Každé vydání musí mít nové shodné číslo ve tvaru x.y.z v `gameVersion` v game.js a v `cacheName` v sw.js. Nové soubory pro offline režim přidej do seznamu v sw.js. Postavy ve složce assets/postavy používají fáze A, B a C. Želvák má vlastní obrázek se třemi poli.
 
 
 
