@@ -673,7 +673,7 @@ function settings(){
  <h3>Rychlost výslovnosti</h3><div class="voiceChoices speeds">${speedPanel('cs')}${speedPanel('en')}</div>
  <h3>Předčítání</h3><div id="voicePack">${packUI()}</div>
  <p class="hint">U odpovědí s reproduktorem klepni pro poslech a potvrď zelenou fajfkou. Ostatní obrázky si poslechneš podržením prstu nebo najetím myší.</p>
- <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.5</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
+ <p id="offline" class="hint">${offlineText}</p><small>Bubáci · 4.6</small><div class="actions">${btn('help()','Jak hrát?')}${btn('closeBox()','Hotovo','','primary')}</div>`)
 }
 
 

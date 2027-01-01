@@ -4,6 +4,14 @@
 
 Dobrodružství pro děti od 5 do 8 let. Sedmnáct výprav ve čtyřech světech. V každé výpravě čeká kouzelný souboj. V aréně se dá bojovat i samostatně. Získané karty a předměty vybereš ve sbírce.
 
+## Psaní
+
+Otevři 📚 → Psaní a vyber číslici nebo velké písmeno. Na výběr je 10 číslic a 42 českých písmen včetně CH a diakritiky. Klepnutím na reproduktor si znak poslechneš znovu.
+
+Začni na žluté šipce a jeď prstem, perem nebo myší po vyznačené cestě. Bílá tečka ukáže směr. Pokud prst zvedneš nebo sjedeš mimo, pokračuj od šipky. Po každém tahu prst zvedni. Tlačítko ▶ zopakuje ukázku, ↻ spustí stejný znak znovu. Za dokončený znak získáš hvězdičku. Další tě přesune na dosud nehotový znak.
+
+Trénink je bez časového limitu. Hvězdičky se ukládají jen v tomto zařízení odděleně od čtení písmen. Hra neukládá samotné tahy.
+
 ## Bubáčí škola
 
 Na mapě otevři 📚. Vyber předmět a jednu hru, nebo si nech namíchat tři různé úkoly. Škola přidává body do společného zůstatku na legendární kamarády. Učit se můžeš i bez souboje. Každá ze 17 výprav má navíc jednu novou úlohu, která se při dalších návštěvách obměňuje.

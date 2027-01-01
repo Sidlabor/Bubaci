@@ -26,6 +26,7 @@ function school(){
  hush()
  const d=notebook(),cnt=lexicon.filter(learned).length
  popup('Bubáčí škola',`<div class="studyHead"><span>⭐ ${d.points} bodů ze školy</span>${bookLink()}</div>
+ ${writing.entry()}
  <div class="schGrid major">${courses.map(([name,ico,sub],i)=>{
   const ks=courseList(i),done=i?ks.filter(k=>d.done[k]).length:cnt,total=i?ks.length:300
   return schoolTile(`subject(${i})`,ico,name,sub,bar(done,total)+`<small>${done} / ${total} ${i?'her vyzkoušeno':'slov umím'}</small>`)
@@ -37,6 +38,7 @@ function subject(s){
  if(!s)return englishMenu()
  const list=courseList(s),d=notebook()
  popup(courses[s][0],`<div class="studyHead">${hubLink()}${btn(`study(${s})`,'🎲 Tři různé hry','Tři různé hry','primary')}</div>
+ ${s===1||s===2?writing.entry(s-1):''}
  ${s===1?'<div class="mathPractice">'+['plus','minus'].map((op,i)=>btn("study(1,'math',-1,'"+op+"')",(i?'− Odčítání':'+ Sčítání')+' · 🍎','','goldBtn')).join('')+'</div>':''}
  ${s===1?visualMenu(d):s===2?`<button class="alphabetLink" onclick="letterGrid()" aria-label="Písmenka" ${readAttr('Hledej písmenko')}><span class="abcMark"><i>A</i><i>B</i><i>C</i></span> Písmenka <small>⭐ ${Object.keys(d.alphabet||{}).length} / ${alphabet.length}</small></button>`:''}
  <div class="schGrid">${list.filter(k=>k!=='cases'&&!visualMath.includes(k)).map(k=>schoolTile(`study(${s},'${k}')`,gameIcon(k),titles[k],d.done[k]?'⭐ '+d.done[k]:'Hrát')).join('')}</div>`,true)
@@ -983,3 +985,262 @@ function extraPick(q,i){
  solved()
 }
 
+// Psaní – independent, untimed practice in the school dialog.
+const writing=(()=>{
+ // The order of paths is the order in which the child lifts the pencil.
+ // Coordinates share a top line at 54 and a baseline at 190.
+ const digits=[...'0123456789']
+ const paths={
+  0:['M100 54C36 54 36 190 100 190S164 54 100 54'],
+  1:['M65 91L111 54V190'],
+  2:['M53 88C60 41 142 42 143 88Q143 112 112 138L52 190H150'],
+  3:['M54 76C78 38 145 52 140 87Q138 117 96 118C168 115 157 190 99 190Q66 190 51 165'],
+  4:['M115 54L45 150H158','M130 105V190'],
+  5:['M144 54H65L58 115C105 90 148 111 146 150C143 195 80 204 51 166'],
+  6:['M134 54Q51 91 55 151C59 205 146 203 146 149C146 94 55 97 55 151'],
+  7:['M48 54H153L82 190','M79 119H144'],
+  8:['M100 119C43 93 60 54 100 54C140 54 157 93 100 119C33 150 54 190 100 190C146 190 167 150 100 119'],
+  9:['M145 94C145 41 55 40 55 94C55 149 143 149 145 94Q149 153 68 190'],
+  A:['M100 54L43 190','M100 54L157 190','M63 143H137'],
+  B:['M55 54V190','M55 54H101C156 54 156 119 101 119H55','M55 119H106C162 119 162 190 106 190H55'],
+  C:['M151 76C110 28 44 61 46 122C44 184 110 214 151 168'],
+  CH:['M83 69C49 28 20 73 20 122S49 216 83 175','M114 54V190','M180 54V190','M114 122H180'],
+  D:['M54 54V190','M54 54H86C170 54 170 190 86 190H54'],
+  E:['M56 54V190','M56 54H146','M56 120H131','M56 190H146'],
+  F:['M56 54V190','M56 54H146','M56 120H131'],
+  G:['M150 76C111 28 44 61 46 122C44 184 110 214 153 168V128H109'],
+  H:['M49 54V190','M151 54V190','M49 122H151'],
+  I:['M100 54V190'],
+  J:['M140 54V148C140 205 57 202 57 151'],
+  K:['M52 54V190','M147 54L52 140','M90 106L154 190'],
+  L:['M56 54V190H148'],
+  M:['M36 190V54L100 149L164 54V190'],
+  N:['M48 190V54L152 190V54'],
+  O:['M100 54C24 54 24 190 100 190S176 54 100 54'],
+  P:['M55 54V190','M55 54H103C163 54 163 129 103 129H55'],
+  Q:['M100 54C24 54 24 190 100 190S176 54 100 54','M115 150L162 197'],
+  R:['M55 54V190','M55 54H103C163 54 163 129 103 129H55','M102 129L153 190'],
+  S:['M145 75C120 37 51 54 57 89C64 129 147 111 145 154C143 196 77 203 51 168'],
+  T:['M41 54H159','M100 54V190'],
+  U:['M47 54V139C47 207 153 207 153 139V54'],
+  V:['M41 54L100 190L159 54'],
+  W:['M24 54L62 190L100 86L138 190L176 54'],
+  X:['M48 54L152 190','M152 54L48 190'],
+  Y:['M43 54L100 124L157 54','M100 124V190'],
+  Z:['M48 54H152L48 190H152']
+ }
+ const accents={'\u0301':'M87 31L115 12','\u030C':'M78 12L100 32L122 12','\u030A':'M100 10C83 10 83 34 100 34S117 10 100 10'}
+ function strokes(c){
+  if(paths[c])return paths[c]
+  const [base,accent]=c.normalize('NFD')
+  return [...paths[base],accents[accent]]
+ }
+
+ const group=letters=>letters?uniLetters:digits
+ const earned=chars=>chars.filter(c=>notebook().writing?.[c]).length
+ const back=fn=>`<button class="penBack" onclick="${fn}" aria-label="Zpět" ${readAttr('Zpět do školy')}>‹</button>`
+ const mark=()=>`<span class="penMedal">${icon('star')}</span>`
+ let returnTo='school()',current
+ function entry(mode){
+  const chars=mode===undefined?[...digits,...uniLetters]:group(mode)
+  const title=mode===undefined?'Psaní':mode?'Psaní písmen':'Psaní číslic'
+  return `<button class="penEntry" onclick="writing.menu(${mode||0},'${mode===undefined?'school()':`subject(${mode?2:1})`}')" ${readAttr('psát')}>
+   ${icon('edit')} ${title} <small>${icon('star')} ${earned(chars)} / ${chars.length}</small></button>`
+ }
+ function menu(letters=0,from){
+  hush()
+  current=null
+  if(from)returnTo=from
+  const chars=group(letters),done=notebook().writing||{}
+  const tabs=['Číslice','Písmena'].map((name,i)=>`<button onclick="writing.menu(${i})" aria-pressed="${letters===i}" ${readAttr(i?'Hledej písmenko':'čísla')}><b>${i?'ABC':'123'}</b> ${name}</button>`)
+  const keys=chars.map(c=>`<button onclick="writing.start('${c}')" ${readAttr(label(c))} aria-label="${c}" class="${done[c]?'hasStar':''}">${c}${done[c]?mark():''}</button>`)
+  popup('Psaní',`${back(returnTo)}<div class="penTabs">${tabs.join('')}</div>
+   <div class="allLetters penKeys ${letters?'':'penNumbers'}">${keys.join('')}</div>
+   <div class="penScore">${icon('star')} ${earned(chars)} / ${chars.length}</div>`,true)
+  box.classList.add('penMenu')
+ }
+ function start(c){
+  hush()
+  const letters=+uniLetters.includes(c),lines=strokes(c)
+  const paths=lines.map(d=>`<path class="penGuide" d="${d}"/>`)
+  const arrow='<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16H27M16 5L27 16L16 27" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  popup('Psaní',`${back(`writing.menu(${letters})`)}
+   <div class="penHeader">
+    <button class="penVoice" onclick="say(label('${c}'),'',true)" aria-label="Poslechnout ${c}" ${readAttr(label(c))}>${icon('sound')} ${c}</button>
+    <div class="penSteps">${lines.map(()=>'<i></i>').join('')}</div>
+   </div>
+   <div class="penBoard">
+    <svg class="penPaper" viewBox="0 0 200 220" role="img" aria-label="Obtáhni ${c}" fill="none" stroke-linejoin="round" stroke-linecap="round">
+     <path stroke="#bce7e7" opacity=".21" stroke-width=".8" d="M-500 54H700M-500 190H700"/>
+     <path stroke="#bce7e7" opacity=".18" stroke-width=".7" stroke-dasharray="3 4" d="M-500 122H700"/>
+     ${paths.join('')}
+     <path class="penLane"/><path class="penDashes"/><path class="penInk"/>
+     <g class="penGoal"><path stroke="#7b471e" stroke-width="1" fill="#ffe565" d="M0 -10L3 -3L10 -3L5 2L6 10L0 6L-6 10L-5 2L-10 -3L-3 -3Z"/></g>
+     <g class="penTip"><circle r="10.5" fill="#ffda54" stroke="#573537" stroke-width="1.2"/><path d="M-2 -4L2 0L-2 4" stroke="#49215a" stroke-width="3"/></g>
+     <g class="penShow" visibility="hidden"><circle r="6" fill="#fffdf3" stroke="#ffac28" stroke-width="2"/></g>
+    </svg>
+    <div class="penWin" hidden>${icon('star')}<strong>Paráda!</strong></div>
+   </div>
+   <div class="penTools">
+    <button class="penAgain" onclick="writing.start('${c}')" aria-label="Začít znovu" ${readAttr('Zopakovat')}>↻</button>
+    <button class="penPlay" onclick="writing.demo()" aria-label="Ukázat tah" ${readAttr('Nápověda')}>${icon('play')} <span>Ukázat</span></button>
+    <button class="penNext" onclick="writing.next()" aria-label="Další znak" ${readAttr('Další lekce')} disabled><span>Další</span>${arrow}</button>
+   </div>`,true)
+  box.classList.add('penRoom')
+  const svg=box.querySelector('.penPaper')
+  current={c,letters,svg,lines:[...svg.querySelectorAll('.penGuide')],step:0,pointer:null}
+  // Fit narrow shapes to a portrait phone without cropping wide ones such as CH.
+  const bounds=current.lines.map(line=>line.getBBox())
+  const half=Math.max(77,...bounds.map(r=>Math.max(100-r.x,r.x+r.width-100)+14))
+  svg.setAttribute('viewBox',`${100-half} 0 ${half*2} 220`)
+  const q=current
+  svg.onpointerdown=e=>begin(q,e)
+  svg.onpointermove=e=>move(q,e)
+  svg.onpointerup=e=>{move(q,e);release(q,e)}
+  svg.onpointercancel=svg.onlostpointercapture=e=>release(q,e)
+  svg.oncontextmenu=e=>e.preventDefault()
+  // A browser can discard a click immediately after a swipe. Accept a short
+  // direct tap as well, but never a drag that began on the drawing surface.
+  const advance=box.querySelector('.penNext')
+  let tap
+  advance.onpointerdown=e=>{
+   tap=e.pointerType==='touch'&&q.done?e:null
+  }
+  advance.onpointercancel=()=>{tap=null}
+  advance.onpointerup=e=>{
+   if(tap?.pointerId!==e.pointerId||e.timeStamp-tap.timeStamp>350||
+      Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>12)return
+   tap=null
+   advance.onclick=null
+   next()
+  }
+  prepare(q)
+  say(label(c),'',false,'Najdi cestu ke hvězdě.')
+ }
+ function next(){
+  const q=current
+  if(!q||!q.done)return
+  const chars=group(q.letters)
+  const ordered=chars.slice(chars.indexOf(q.c)+1).concat(chars.slice(0,chars.indexOf(q.c)))
+  const todo=ordered.find(c=>!notebook().writing[c])
+  if(todo)start(todo)
+  else menu(q.letters)
+ }
+
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ const at=(el,p,angle=0)=>el.setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${angle})`)
+ function prepare(q){
+  const line=q.lines[q.step],d=line.getAttribute('d')
+  q.length=Math.ceil(line.getTotalLength())
+  q.route=Array.from({length:q.length+1},(_,i)=>line.getPointAtLength(i))
+  q.pos=0
+  q.pointer=null
+  q.tip=q.svg.querySelector('.penTip')
+  q.goal=q.svg.querySelector('.penGoal')
+  q.ink=q.svg.querySelector('.penInk')
+  q.dot=q.svg.querySelector('.penShow')
+  for(const path of q.svg.querySelectorAll('.penLane,.penDashes,.penInk'))path.setAttribute('d',d)
+  at(q.goal,q.route[q.length])
+  box.querySelectorAll('.penSteps i').forEach((el,i)=>el.className=i<q.step?'passed':i===q.step?'active':'')
+  render(q)
+  if(!reduced.matches)demo()
+ }
+ function render(q){
+  const p=q.route[q.pos],ahead=q.route[Math.min(q.length,q.pos+10)]
+  at(q.tip,p,Math.atan2(ahead.y-p.y,ahead.x-p.x)*180/Math.PI)
+  q.goal.setAttribute('visibility',dist(p,q.route[q.length])>18?'visible':'hidden')
+  q.ink.setAttribute('stroke-dasharray',`${q.pos} ${q.length+1}`)
+  q.ink.setAttribute('visibility',q.pos?'visible':'hidden')
+ }
+ function stopDemo(q){
+  cancelAnimationFrame(q.frame)
+  q.dot.setAttribute('visibility','hidden')
+ }
+ function demo(){
+  const q=current
+  if(!q||q.done||q.pointer!==null)return
+  stopDemo(q)
+  const from=q.pos,start=performance.now()+240,duration=Math.max(850,(q.length-from)*8)
+  function tick(now){
+   if(current!==q||!box.open||!q.svg.isConnected)return
+   const t=(now-start)/duration
+   if(t>=1)return stopDemo(q)
+   if(t>=0){
+    q.dot.setAttribute('visibility','visible')
+    at(q.dot,q.route[Math.round(from+(q.length-from)*t)])
+   }
+   q.frame=requestAnimationFrame(tick)
+  }
+  q.frame=requestAnimationFrame(tick)
+ }
+ function complete(q){
+  q.lines[q.step++].classList.add('finished')
+  q.pointer=null
+  if(q.step<q.lines.length){
+   soundFX('gem')
+   return prepare(q)
+  }
+  q.done=true
+  q.svg.classList.add('written')
+  box.querySelectorAll('.penSteps i').forEach(el=>el.className='passed')
+  box.querySelector('.penWin').hidden=false
+  box.querySelector('.penNext').disabled=false
+  box.querySelector('.penPlay').disabled=true
+  const d=notebook()
+  d.writing??={}
+  d.writing[q.c]=true
+  save()
+  soundFX('gem')
+  say('Paráda!')
+ }
+ function point(q,e){
+  const p=q.svg.createSVGPoint()
+  p.x=e.clientX
+  p.y=e.clientY
+  return p.matrixTransform(q.svg.getScreenCTM().inverse())
+ }
+ function begin(q,e){
+  if(q!==current||q.done||q.pointer!==null||e.button!==0||!box.open)return
+  e.preventDefault()
+  const p=point(q,e)
+  if(dist(p,q.route[q.pos])>(q.length<100?11:16)){
+   demo()
+   return
+  }
+  stopDemo(q)
+  q.pointer=e.pointerId
+  q.last=p
+  // Capture an active touch even when the fingertip moves beyond the board.
+  if(e.isTrusted)q.svg.setPointerCapture(e.pointerId)
+ }
+ function release(q,e){
+  if(q.pointer===e.pointerId)q.pointer=null
+ }
+ function move(q,e){
+  if(current!==q||q.done||q.pointer!==e.pointerId||!box.open)return
+  e.preventDefault()
+  const end=point(q,e),p=q.last,travel=dist(end,p)
+  if(travel<.35)return
+  // Follow each segment in short steps. A distant crossing or the other
+  // side of a loop can never become the next target by proximity alone.
+  const steps=Math.ceil(travel/2)
+  for(let n=1;n<=steps;n++){
+   const here={x:p.x+(end.x-p.x)*n/steps,y:p.y+(end.y-p.y)*n/steps}
+   let best=q.pos,delta=dist(here,q.route[best])
+   for(let i=q.pos+1;i<=Math.min(q.length,q.pos+22);i++){
+    const d=dist(here,q.route[i])
+    if(d<delta){best=i;delta=d}
+   }
+   if(delta>(q.length<100?11:15)){
+    release(q,e)
+    render(q)
+    return
+   }
+   q.pos=best
+   if(q.pos>=q.length-Math.min(7,q.length*.12)&&dist(here,q.route[q.length])<12)return complete(q)
+  }
+  q.last=end
+  render(q)
+ }
+ return {menu,entry,start,next,demo}
+})()

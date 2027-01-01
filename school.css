@@ -556,3 +556,83 @@ button.schoolEntry{height:var(--size);padding:0 .78em;border-color:#a1ffe3;backg
  .play-talk .quiz .tiles:has(.hearOption){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44%,400px),1fr))}
  .play-talk .quiz .choiceChip:last-child:nth-child(odd){grid-column:1/-1}
 }
+
+/* School writing desk */
+.penEntry,.penNext:not(:disabled),.penTabs [aria-pressed=true]{background:linear-gradient(#abffde,#54d4c0);color:#182344;border-color:#231545}
+.penEntry{width:100%;margin:0 auto 12px;font-size:clamp(17px,2.4vw,25px);padding:.38em .6em}
+.penEntry .icon{width:1.55em;height:1.55em}
+.penEntry small,.penScore{display:inline-flex;align-items:center;gap:.22em;padding:.2em .62em;color:#ffefb0;background:#36205d;border-radius:20px;font-variant-numeric:tabular-nums}
+dialog.penMenu{width:min(95vw,800px);max-width:96vw;max-height:95dvh;padding:14px clamp(8px,2vw,24px)}
+.penBack{position:absolute;top:10px;left:10px;padding:0 0 6px;width:44px;height:44px;font:900 42px/1 Arial;border-radius:50%}
+.penMenu h2{line-height:40px;padding:0;margin:0 auto 16px}
+.penTabs{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.penTabs button{flex:1;padding:.4em .15em;max-width:280px;font-size:clamp(15px,3vw,22px)}
+.penTabs b{font-size:1.2em}
+.penKeys{gap:clamp(4px,1.3vw,10px)}
+.penKeys button{height:clamp(45px,min(12vw,10dvh),84px)}
+.penNumbers{grid-template-columns:repeat(5,minmax(0,1fr))}
+.penNumbers button{height:clamp(60px,min(19vw,17dvh),115px);font-size:clamp(32px,8vw,60px)}
+.penScore{margin-top:12px;color:#ffe374;font-size:1.2em}
+.penMedal{position:absolute;right:-5px;bottom:-6px;font-size:clamp(12px,2vw,20px)}
+dialog.penRoom{
+ width:min(97vw,1100px);max-width:calc(100vw - 2 * max(6px,env(safe-area-inset-left),env(safe-area-inset-right)));
+ height:min(96dvh,1200px);max-height:calc(100dvh - 2 * max(6px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+ padding:10px;overflow:hidden;border-radius:27px;
+ background:radial-gradient(ellipse at 40% -20%,#7049aa,#362267 70%,#29164e);
+}
+dialog.penRoom button{touch-action:none}
+dialog.penRoom[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+.penRoom h2{display:none}
+.penRoom>.round,.penRoom .penBack{top:12px}
+.penHeader,.penSteps,.penTools{display:flex;align-items:center;justify-content:center}
+.penHeader{min-height:48px;gap:clamp(6px,2vw,20px)}
+.penVoice{padding:0 .5em;gap:.3em;font-size:clamp(22px,4vmin,35px);background:#382161;color:#ffed9f}
+.penVoice .icon{width:.9em;color:white}
+.penSteps{gap:5px}
+.penSteps i{width:clamp(12px,2vmin,20px);aspect-ratio:1;border:2px solid #c5a6ed;border-radius:50%;background:#291848}
+.penSteps .active{background:#ffdf75;border-color:#fff2b1;box-shadow:0 0 9px #ffbb3866}
+.penSteps .passed{background:#6cf8ca;border-color:#cefff6}
+.penBoard{
+ position:relative;min-width:0;min-height:0;
+ background:radial-gradient(#a6ffe21a 1.15px,transparent 1.5px) center/23px 23px,radial-gradient(ellipse at center,#1d5864,#143549 83%);
+ box-shadow:inset 0 3px 14px #06173a99,0 2px 0 #9c7bc8;
+ border:3px solid #1b153c;border-radius:20px;overflow:hidden
+}
+.penBoard,.penPaper{touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.penPaper{width:100%;height:100%;display:block;cursor:crosshair}
+.penGuide,.penLane,.penInk{stroke-width:16;stroke:#9dd7df;stroke-opacity:.29}
+.penLane{stroke:#5be3c6;stroke-opacity:.76}
+.penDashes{stroke:#ebffeb;stroke-width:1.7;stroke-dasharray:3 5}
+.penInk,.penGuide.finished{stroke:#fff1a4;stroke-opacity:1;stroke-width:13}
+.written>:not(.penGuide){display:none}
+.penTip circle{animation:penPulse 1.4s ease-in-out infinite}
+@keyframes penPulse{50%{fill:#fff39c;stroke-width:2}}
+.penWin:not([hidden]){position:absolute;display:flex;align-items:center;gap:.35em;top:9px;right:9px;font-size:clamp(16px,3vmin,30px);color:#ffeb81;border-radius:50px;background:#281745;padding:.28em .66em;animation:penPop .35s ease-out}
+@keyframes penPop{0%{scale:.45;opacity:.1}75%{scale:1.15}}
+.penTools{gap:clamp(6px,2vw,16px);padding:0 0 4px}
+.penTools button{min-width:50px;height:clamp(50px,7dvh,70px);font-size:clamp(16px,2.8vmin,25px);padding:0 .8em;border-radius:18px}
+.penTools .penAgain{font:900 35px/1 Arial;width:clamp(50px,7dvh,70px);padding:0}
+.penTools button:disabled{opacity:.43;scale:1;filter:none}
+.penPlay .icon{color:#ffd55a;width:1em}
+@media(max-width:450px){
+ dialog.penRoom{padding:7px}
+ .penRoom>.round,.penRoom .penBack{top:9px}
+ .penTools button{padding:0 .6em;gap:.25em}
+ .penKeys{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .penNumbers{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:355px){.penTools .penPlay span,.penTabs b{display:none}}
+@media(max-height:520px) and (orientation:landscape){
+ dialog.penRoom[open]{grid-template-columns:64px minmax(0,1fr) 64px;grid-template-rows:minmax(0,1fr);gap:8px;padding:6px}
+ .penRoom>.round,.penRoom .penBack{top:8px}
+ .penRoom>.round{right:16px}
+ .penRoom .penBack{left:16px}
+ .penHeader,.penTools{flex-direction:column;padding-top:51px;gap:12px}
+ .penSteps{display:grid;grid-template-columns:repeat(2,1fr)}
+ .penVoice{flex-direction:column;padding:.3em .12em;width:56px;gap:.05em}
+ .penTools button,.penTools .penAgain{width:53px;height:clamp(46px,16dvh,64px);padding:0}
+ .penTools .icon{width:28px;height:28px}
+ .penTools span,.penWin strong{display:none}
+ .penWin:not([hidden]){padding:.32em}
+}
+@media(prefers-reduced-motion:reduce){.penTip circle,.penWin:not([hidden]){animation:none}}
